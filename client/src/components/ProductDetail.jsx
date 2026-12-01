@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Heart } from 'lucide-react';
 import ProductCard from './ProductCard';
 import { INDIVIDUAL_PRICE } from '../lib/pricing';
 
@@ -10,6 +11,8 @@ export default function ProductDetail({
   onSelectProduct,
   cart,
   onUpdateQuantity,
+  favorites = [],
+  onToggleFavorite,
 }) {
   const [quantity, setQuantity] = useState(1);
   const [addedNotice, setAddedNotice] = useState(false);
@@ -88,6 +91,20 @@ export default function ProductDetail({
               <span className="text-xs font-semibold text-[#A38C5A]">
                 {product.inStock === false ? 'Currently unavailable' : 'In stock · Ships in 24h'}
               </span>
+              <button
+                type="button"
+                onClick={() => onToggleFavorite?.(product._id)}
+                aria-label={favorites.includes(product._id) ? 'Remove from saved stickers' : 'Save sticker'}
+                aria-pressed={favorites.includes(product._id)}
+                className={`ml-auto inline-flex min-h-11 items-center gap-2 border border-[#1F4A52] px-3 text-xs font-semibold transition-colors ${
+                  favorites.includes(product._id)
+                    ? 'text-[#FF0E1A]'
+                    : 'text-[#8B8F8E] hover:text-[#FF0E1A]'
+                }`}
+              >
+                <Heart size={16} fill={favorites.includes(product._id) ? 'currentColor' : 'none'} />
+                <span>{favorites.includes(product._id) ? 'Saved' : 'Save'}</span>
+              </button>
             </div>
 
             <h1 className="font-serif text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -165,6 +182,8 @@ export default function ProductDetail({
                 cart.find((cartItem) => cartItem._id === item._id)?.quantity || 0
               }
               onUpdateQuantity={onUpdateQuantity}
+              isFavorite={favorites.includes(item._id)}
+              onToggleFavorite={onToggleFavorite}
             />
           ))}
         </div>

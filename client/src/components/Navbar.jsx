@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { ArrowRight, Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { INDIVIDUAL_PRICE } from '../lib/pricing';
 
 export default function Navbar({
   cartCount,
+  user,
+  onOpenAccount,
   onOpenCart,
   products = [],
   onSelectProduct,
@@ -252,6 +254,21 @@ export default function Navbar({
             aria-expanded={mobileMenuOpen}
           >
             <Menu size={18} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenAccount?.();
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 border border-[#1F4A52] bg-[#1A1F22] px-2.5 py-2 text-white transition-colors hover:border-[#B50B16] sm:px-3"
+            aria-label="Sign In / Account"
+          >
+            <UserRound size={15} />
+            <span className="hidden text-[10px] font-semibold uppercase sm:inline">
+              {user ? 'Account' : 'Sign In'}
+            </span>
           </button>
 
           <button

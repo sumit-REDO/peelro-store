@@ -1,6 +1,5 @@
 import { CheckCircle, MapPin, MessageCircle } from 'lucide-react';
-
-const WHATSAPP_NUMBER = '7439112798';
+import { WHATSAPP_NUMBER } from '../lib/pricing';
 
 const quickLinks = [
   { href: '#catalog', label: 'All Stickers' },
@@ -44,7 +43,7 @@ export default function Footer() {
             Have a question about an order or want to say hi? WhatsApp us directly.
           </p>
           <a
-            href={`https://wa.me/91${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi PEELRO, I have a question about your stickers.')}`}
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi PEELRO, I have a question about your stickers.')}`}
             target="_blank"
             rel="noreferrer"
             className="mt-4 inline-flex min-h-11 items-center gap-2 bg-[#FF0E1A] px-4 text-xs font-bold text-white transition hover:bg-[#B50B16]"

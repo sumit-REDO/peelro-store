@@ -3,6 +3,7 @@ export const PACK_STICKER_COUNT = 12;
 export const PACK_PRICE = 199;
 export const FREE_DELIVERY_THRESHOLD = 299;
 export const DELIVERY_FEE = 40;
+export const WHATSAPP_NUMBER = '917439112798';
 
 export function getStickerPrice(product) {
   const price = Number(product?.price);

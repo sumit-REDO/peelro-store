@@ -1,10 +1,15 @@
 import express from 'express';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import Order from './models/Order.js';
 import Product from './models/Product.js';
+import User from './models/User.js';
 
 dotenv.config();
 
@@ -15,24 +20,77 @@ const PACK_STICKER_COUNT = 12;
 const PACK_PRICE = 199;
 const FREE_DELIVERY_THRESHOLD = 299;
 const DELIVERY_FEE = 40;
+const firebaseServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)
+  : null;
+const firebaseApp = getApps().length
+  ? getApp()
+  : initializeApp({
+      projectId: process.env.FIREBASE_PROJECT_ID || 'peelro-store',
+      ...(firebaseServiceAccount ? { credential: cert(firebaseServiceAccount) } : {}),
+    });
+const firebaseAuth = getAuth(firebaseApp);
 
+app.set('trust proxy', 1);
+app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: '20kb' }));
+
+const orderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'Too many order attempts. Please try again later.' },
+});
 
 app.get('/', (req, res) => {
   res.send('PEELRO Backend API is running!');
 });
 
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true });
+});
+
+async function requireFirebaseUser(req, res, next) {
+  const authorization = req.headers.authorization;
+  const match = typeof authorization === 'string'
+    ? authorization.match(/^Bearer\s+(.+)$/i)
+    : null;
+  if (!match) {
+    return res.status(401).json({ message: 'A valid Firebase sign-in is required.' });
+  }
+
+  try {
+    req.firebaseUser = await firebaseAuth.verifyIdToken(match[1]);
+    return next();
+  } catch {
+    return res.status(401).json({ message: 'A valid Firebase sign-in is required.' });
+  }
+}
+
+function normalizeFavorites(value) {
+  if (!Array.isArray(value) || value.length > 200) return null;
+  if (value.some((id) => typeof id !== 'string' || !id.trim() || id.trim().length > 120)) {
+    return null;
+  }
+  return [...new Set(value.map((id) => id.trim()))];
+}
+
 function isAdminRequest(req) {
   const adminKey = req.headers['x-admin-key'];
   const expectedKey = process.env.ADMIN_SECRET_KEY;
+  if (
+    typeof expectedKey !== 'string' ||
+    expectedKey.length < 32 ||
+    typeof adminKey !== 'string'
+  ) {
+    return false;
+  }
 
-  return (
-    typeof expectedKey === 'string' &&
-    expectedKey.length >= 32 &&
-    typeof adminKey === 'string' &&
-    adminKey === expectedKey
-  );
+  const supplied = Buffer.from(adminKey, 'utf8');
+  const expected = Buffer.from(expectedKey, 'utf8');
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
 function validateProductInput(body) {
@@ -101,7 +159,57 @@ app.get('/api/products', async (req, res) => {
   }
 });
 
-app.post('/api/orders', async (req, res) => {
+app.post('/api/users/sync-favorites', requireFirebaseUser, async (req, res) => {
+  const favorites = normalizeFavorites(req.body?.favorites);
+  if (!favorites) {
+    return res.status(400).json({ message: 'Favorites must be a list of up to 200 IDs.' });
+  }
+
+  try {
+    const user = await User.findOneAndUpdate(
+      { firebaseUid: req.firebaseUser.uid },
+      {
+        $set: {
+          name: req.firebaseUser.name || '',
+          email: req.firebaseUser.email || '',
+        },
+        $addToSet: { favorites: { $each: favorites } },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+    );
+    return res.json({ favorites: user.favorites });
+  } catch (error) {
+    console.error('Failed to sync user favorites:', error);
+    return res.status(500).json({ message: 'Failed to sync favorites.' });
+  }
+});
+
+app.put('/api/users/favorites', requireFirebaseUser, async (req, res) => {
+  const favorites = normalizeFavorites(req.body?.favorites);
+  if (!favorites) {
+    return res.status(400).json({ message: 'Favorites must be a list of up to 200 IDs.' });
+  }
+
+  try {
+    const user = await User.findOneAndUpdate(
+      { firebaseUid: req.firebaseUser.uid },
+      {
+        $set: {
+          name: req.firebaseUser.name || '',
+          email: req.firebaseUser.email || '',
+          favorites,
+        },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+    );
+    return res.json({ favorites: user.favorites });
+  } catch (error) {
+    console.error('Failed to update user favorites:', error);
+    return res.status(500).json({ message: 'Failed to update favorites.' });
+  }
+});
+
+app.post('/api/orders', orderLimiter, async (req, res) => {
   const { items, customer } = req.body || {};
 
   if (!Array.isArray(items) || items.length === 0 || items.length > 100) {

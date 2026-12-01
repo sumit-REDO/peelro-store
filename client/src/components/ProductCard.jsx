@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Heart } from 'lucide-react';
 import { INDIVIDUAL_PRICE } from '../lib/pricing';
 
 export default function ProductCard({
@@ -7,6 +8,8 @@ export default function ProductCard({
   onSelectProduct,
   cartQuantity = 0,
   onUpdateQuantity,
+  isFavorite = false,
+  onToggleFavorite,
 }) {
   const [justAdded, setJustAdded] = useState(false);
   const imageFallback = '/stickers/calendar-wtf.png';
@@ -22,13 +25,8 @@ export default function ProductCard({
 
   return (
     <article className="group flex min-w-0 flex-col justify-between border border-[#1F4A52] bg-[#1A1F22] p-3 transition-colors hover:border-[#B50B16] sm:p-4">
-      <button
-        type="button"
-        onClick={() => onSelectProduct?.(product)}
-        className="min-w-0 text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
-        aria-label={`View ${product.title}`}
-      >
-        <div className="mb-2 flex items-center justify-between gap-2 text-[10px]">
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-2 text-[10px]">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="truncate font-mono uppercase tracking-wider text-[#8B8F8E]">
             {product.category || 'Vinyl'}
           </span>
@@ -36,7 +34,25 @@ export default function ProductCard({
             {product.finish || 'matte'}
           </span>
         </div>
+        <button
+          type="button"
+          onClick={() => onToggleFavorite?.(product._id)}
+          aria-label={isFavorite ? `Remove ${product.title} from saved stickers` : `Save ${product.title}`}
+          aria-pressed={isFavorite}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center border border-[#1F4A52] transition-colors ${
+            isFavorite ? 'text-[#FF0E1A]' : 'text-[#8B8F8E] hover:text-[#FF0E1A]'
+          }`}
+        >
+          <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
+      </div>
 
+      <button
+        type="button"
+        onClick={() => onSelectProduct?.(product)}
+        className="min-w-0 text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
+        aria-label={`View ${product.title}`}
+      >
         <div className="mb-3 flex aspect-square w-full items-center justify-center overflow-hidden border border-[#1F4A52] bg-[#0A1518] p-3 transition-colors group-hover:bg-[#0D2F36]">
           <img
             src={imageSource}

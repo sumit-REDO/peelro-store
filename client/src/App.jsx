@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBag, Sparkles } from 'lucide-react';
+import { onAuthStateChanged } from 'firebase/auth';
 import Navbar from './components/Navbar';
+import AuthModal from './components/AuthModal';
 import Hero from './components/Hero';
 import AboutUs from './components/AboutUs';
 import QualitySpecs from './components/QualitySpecs';
@@ -11,13 +13,24 @@ import BundleBanner from './components/BundleBanner';
 import CartDrawer from './components/CartDrawer';
 import Faq from './components/Faq';
 import Footer from './components/Footer';
-import { calculateCart, INDIVIDUAL_PRICE } from './lib/pricing';
+import { calculateCart, INDIVIDUAL_PRICE, WHATSAPP_NUMBER } from './lib/pricing';
+import { FALLBACK_PRODUCTS } from './data/products';
+import { auth } from './lib/firebase';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://peelro-store.onrender.com';
-const WHATSAPP_NUMBER = (
-  import.meta.env.VITE_WHATSAPP_NUMBER || '917439112798'
-).replace(/\D/g, '');
 const CART_STORAGE_KEY = 'peelro_cart_v1';
+const FAVORITES_STORAGE_KEY = 'peelro_favorites_v1';
+
+function loadFavorites() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]');
+    return Array.isArray(stored)
+      ? [...new Set(stored.filter((id) => typeof id === 'string' && id.trim()))]
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 function loadValidatedCart() {
   try {
@@ -50,528 +63,9 @@ function loadValidatedCart() {
   }
 }
 
-const FALLBACK_PRODUCTS = [
-  {
-    _id: 'fallback-1',
-    title: "Breaking News: I Don't Care",
-    category: 'meme',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/breaking-news.png',
-    description: 'Live broadcast news graphic. Sarcastic waterproof vinyl badge.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-2',
-    title: "Hello, I'm A Bad Idea",
-    category: 'meme',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/bad-idea.png',
-    description: 'Classic red name-tag badge. High-tack weatherproof vinyl.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-3',
-    title: 'Calendar Says WTF',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/calendar-wtf.png',
-    description: 'After Monday and Tuesday, even the calendar says WTF.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-4',
-    title: 'Note to Self: Do Not Quit',
-    category: 'quote',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/do-not-quit.png',
-    description: 'Yellow lined sticky note reminder with tape graphic accent.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-5',
-    title: 'Enjoy The Little Things',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/enjoy-the-little-things.png',
-    description: 'Minimalist butterfly linework and cursive script decal.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-6',
-    title: 'Every Day Routine',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/every-day.png',
-    description: 'Yellow industrial icon sequence badge for desks and gear.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-7',
-    title: 'From Another Point Of View',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/from-another-point-of-view.png',
-    description: 'Inverted monospaced typography framed border decal.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-8',
-    title: 'Allergic To People',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/hello-i-am-allergic-to-people.png',
-    description: 'Pastel purple introvert name-tag badge with flower accent.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-9',
-    title: 'Kindly Fuck Off',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/kindly-fuck-off.png',
-    description: 'Pink paper airplane with teal dashed flight trail.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-10',
-    title: 'Evil Eye Protection Badge',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/evil-eye.png',
-    description: 'May every evil eye in your life go blind. Deep cobalt circular vinyl.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-11',
-    title: 'May The Books Be With You',
-    category: 'college',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/books-with-you.png',
-    description: 'Sci-fi inspired yellow typography for readers and Kindle covers.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-12',
-    title: "I'm A Multi-Tasker",
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/multitasker.png',
-    description: 'I can listen, ignore, and forget all at the same time.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-13',
-    title: 'National Sarcasm Society',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/national-sarcasm-society.png',
-    description: 'Like we need your support. Yellow frame parody badge.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-14',
-    title: 'Okay? Okay. (TFIOS)',
-    category: 'quote',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/okay-okay.png',
-    description: 'Detailed typographic collage inspired by The Fault In Our Stars.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-15',
-    title: 'Okay To Make Mistakes',
-    category: 'quote',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/ok-to-mistake.png',
-    description: 'Soft pink school eraser illustration with encouraging text.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-16',
-    title: 'Positive Vibes Only',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/positive-vibe-only.png',
-    description: 'Horizontal cursive script with pastel daisy flower center.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-17',
-    title: "Life Doesn't Get Easier",
-    category: 'meme',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/skeleton-stronger.png',
-    description: 'Flexing crowned skeleton with green flame aura. You just get stronger.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-18',
-    title: 'Stay Positive (Battery)',
-    category: 'quote',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/stay-positive.png',
-    description: 'Yellow battery cell graphic with positive charge symbol.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-19',
-    title: 'Stronger Than You Think',
-    category: 'quote',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/stronger-than-you-think.png',
-    description: 'Pink pastel pinned memo note with subtle heart illustrations.',
-    inStock: true,
-  },
-  {
-    _id: 'fallback-20',
-    title: 'Trust The Process!',
-    category: 'quote',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/trust-the-process.png',
-    description: 'Sage green earthy crest with two-leaf sprout illustration.',
-    inStock: true,
-  },
-  {
-    _id: 'new-bubble-cat-black',
-    title: 'Bubble Cat (Black)',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/bubble-cat-black.png',
-    description: 'A tiny black cat tucked inside a bubble.',
-    inStock: true,
-  },
-  {
-    _id: 'new-bubble-cat-orange',
-    title: 'Bubble Cat (Orange)',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/bubble-cat-orange.png',
-    description: 'A curious orange cat in a little bubble.',
-    inStock: true,
-  },
-  {
-    _id: 'new-caffeine-iv-drip',
-    title: 'Caffeine IV Drip',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/caffeine-iv-drip.png',
-    description: 'For the days when coffee feels like essential equipment.',
-    inStock: true,
-  },
-  {
-    _id: 'new-cat-reading-newspaper',
-    title: 'Cat Reading the Newspaper',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/cat-reading-newspaper.png',
-    description: 'A quiet little cat catching up on the news.',
-    inStock: true,
-  },
-  {
-    _id: 'new-chaos-kitty',
-    title: 'Chaos Kitty',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/chaos-kitty.png',
-    description: 'A playful cat for your more chaotic days.',
-    inStock: true,
-  },
-  {
-    _id: 'new-coffee-saline',
-    title: 'Coffee Saline',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/coffee-saline.png',
-    description: 'A little medical-grade coffee humor for long days.',
-    inStock: true,
-  },
-  {
-    _id: 'new-cool-kitty',
-    title: 'Cool Kitty',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/cool-kitty.png',
-    description: 'A laid-back cat with effortless cool.',
-    inStock: true,
-  },
-  {
-    _id: 'new-cute-angry-cat',
-    title: 'Cute Angry Cat',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/cute-angry-cat.png',
-    description: 'Small cat, very strong opinions.',
-    inStock: true,
-  },
-  {
-    _id: 'new-doctor-cat',
-    title: 'Doctor Cat',
-    category: 'aesthetic',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/doctor-cat.png',
-    description: 'A tiny doctor cat ready for your laptop or bottle.',
-    inStock: true,
-  },
-  {
-    _id: 'new-only-element-coffee',
-    title: 'Only Element: Coffee',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/only-element-coffee.png',
-    description: 'A periodic-table-style tribute to coffee.',
-    inStock: true,
-  },
-  {
-    _id: 'new-periodic-table-coffee',
-    title: 'Periodic Table of Coffee',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/periodic-table-coffee.png',
-    description: 'Chemistry class, with a much-needed coffee break.',
-    inStock: true,
-  },
-  {
-    _id: 'new-recharging-with-coffee',
-    title: 'Recharging with Coffee',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/recharging-with-coffee.png',
-    description: 'Running low? This sticker understands.',
-    inStock: true,
-  },
-  {
-    _id: 'new-shhh-coffee-first',
-    title: 'Shhh, Coffee First',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/shhh-coffee-first.png',
-    description: 'A gentle reminder to let the coffee happen first.',
-    inStock: true,
-  },
-  {
-    _id: 'new-shocked-cat',
-    title: 'Shocked Cat',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/shocked-cat.png',
-    description: 'A very relatable cat having a very relatable reaction.',
-    inStock: true,
-  },
-  {
-    _id: 'new-stoned-cat-vibes',
-    title: 'Stoned Cat Vibes',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/stoned-cat-vibes.png',
-    description: 'A mellow cat for your laid-back gear.',
-    inStock: true,
-  },
-  {
-    _id: 'new-surprised-cat-meme',
-    title: 'Surprised Cat',
-    category: 'meme',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/surprised-cat-meme.png',
-    description: 'A wide-eyed cat for unexpected plot twists.',
-    inStock: true,
-  },
-  {
-    _id: 'new-breaking-code',
-    title: 'Breaking Code',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/breaking-code.png',
-    description: 'A programming twist on a breaking-news classic.',
-    inStock: true,
-  },
-  {
-    _id: 'new-admin-password-123456',
-    title: 'Username: Admin / Password: 123456',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/admin-password-123456.png',
-    description: 'A familiar security warning for your laptop or notebook.',
-    inStock: true,
-  },
-  {
-    _id: 'new-font-style-italic',
-    title: 'Pisa: font-style: italic;',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/font-style-italic.png',
-    description: 'A little CSS wordplay for type and code lovers.',
-    inStock: true,
-  },
-  {
-    _id: 'new-the-codefather',
-    title: 'The Codefather',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/the-codefather.png',
-    description: 'A classic movie-inspired badge for programmers.',
-    inStock: true,
-  },
-  {
-    _id: 'new-github-hub',
-    title: 'GitHub Parody Badge',
-    category: 'college',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/github-hub.png',
-    description: 'A playful GitHub-inspired badge for your gear.',
-    inStock: true,
-  },
-  {
-    _id: 'new-i-know-html',
-    title: 'I Know H.T.M.L.',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/i-know-html.png',
-    description: 'For anyone whose first language is markup.',
-    inStock: true,
-  },
-  {
-    _id: 'new-in-case-of-fire-git',
-    title: 'In Case of Fire: git push',
-    category: 'college',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/in-case-of-fire-git.png',
-    description: 'A developer emergency plan, ready to stick.',
-    inStock: true,
-  },
-  {
-    _id: 'new-keep-calm-react',
-    title: 'Keep Calm and React',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/keep-calm-react.png',
-    description: 'A calm reminder for your next React project.',
-    inStock: true,
-  },
-  {
-    _id: 'new-lets-escape-together',
-    title: "Let's Escape Together (Esc Key)",
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/lets-escape-together.png',
-    description: 'A keyboard-themed sticker for the escape artists.',
-    inStock: true,
-  },
-  {
-    _id: 'new-sql-injection',
-    title: 'SQL Injection Syringe',
-    category: 'college',
-    size: '3-inch',
-    finish: 'gloss',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/sql-injection.png',
-    description: 'A cheeky database-themed sticker for developers.',
-    inStock: true,
-  },
-  {
-    _id: 'new-linux-skills-warning',
-    title: 'Warning: Armed With Linux Skills',
-    category: 'college',
-    size: '3-inch',
-    finish: 'matte',
-    price: INDIVIDUAL_PRICE,
-    imageUrl: '/stickers/linux-skills-warning.png',
-    description: 'A warning label for your terminal-powered setup.',
-    inStock: true,
-  },
-];
-
 const CATEGORIES = [
   { id: 'all', label: 'All Stickers' },
+  { id: 'saved', label: '♥ Saved' },
   { id: 'meme', label: 'Memes & Pop' },
   { id: 'quote', label: 'Quotes' },
   { id: 'aesthetic', label: 'Aesthetic' },
@@ -591,6 +85,9 @@ function getCatalogFilterFromUrl(parameter, options) {
 
 export default function App() {
   const [products, setProducts] = useState([]);
+  const [favorites, setFavorites] = useState(loadFavorites);
+  const [authUser, setAuthUser] = useState(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState(loadValidatedCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -603,6 +100,48 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const pendingScrollSectionRef = useRef(null);
+  const favoritesSyncQueueRef = useRef(Promise.resolve());
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/health`, { cache: 'no-store' }).catch((error) => {
+      console.error('API health check failed:', error);
+    });
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    } catch (error) {
+      console.error('Failed to save favorites locally:', error);
+    }
+  }, [favorites]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      if (!user) return;
+
+      const sync = favoritesSyncQueueRef.current.then(async () => {
+        const token = await user.getIdToken();
+        const response = await fetch(`${API_BASE}/api/users/sync-favorites`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ favorites: loadFavorites() }),
+        });
+        if (!response.ok) throw new Error(`Favorite sync failed (HTTP ${response.status})`);
+        const result = await response.json();
+        if (Array.isArray(result.favorites)) setFavorites(result.favorites);
+      });
+      favoritesSyncQueueRef.current = sync.catch((error) => {
+        console.error('Failed to sync account favorites:', error);
+      });
+    });
+
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     try {
@@ -611,6 +150,31 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [cart]);
+
+  const handleToggleFavorite = async (productId) => {
+    const nextFavorites = favorites.includes(productId)
+      ? favorites.filter((id) => id !== productId)
+      : [...favorites, productId];
+    setFavorites(nextFavorites);
+
+    if (!authUser) return;
+
+    const update = favoritesSyncQueueRef.current.then(async () => {
+      const token = await authUser.getIdToken();
+      const response = await fetch(`${API_BASE}/api/users/favorites`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ favorites: nextFavorites }),
+      });
+      if (!response.ok) throw new Error(`Favorite update failed (HTTP ${response.status})`);
+    });
+    favoritesSyncQueueRef.current = update.catch((error) => {
+      console.error('Failed to update account favorites:', error);
+    });
+  };
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -732,12 +296,16 @@ export default function App() {
 
   const getCategoryCount = (catId) => {
     if (catId === 'all') return products.length;
+    if (catId === 'saved') return products.filter((item) => favorites.includes(item._id)).length;
     return products.filter((item) => item.category === catId).length;
   };
 
   const filteredProducts = products.filter((product) => {
     const matchesCategory =
-      selectedCategory === 'all' || product.category === selectedCategory;
+      selectedCategory === 'all' ||
+      (selectedCategory === 'saved'
+        ? favorites.includes(product._id)
+        : product.category === selectedCategory);
     const matchesFinish =
       selectedFinish === 'all' || (product.finish || 'matte') === selectedFinish;
     const term = searchQuery.trim().toLowerCase();
@@ -926,6 +494,8 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-[#0A1518] font-sans text-[#FFFFFF] selection:bg-[#FF0E1A] selection:text-white">
       <Navbar
         cartCount={cartCount}
+        user={authUser}
+        onOpenAccount={() => setIsAuthModalOpen(true)}
         onOpenCart={() => setIsCartOpen(true)}
         products={products}
         onSelectProduct={handleSelectProduct}
@@ -944,6 +514,8 @@ export default function App() {
             onSelectProduct={handleSelectProduct}
             cart={cart}
             onUpdateQuantity={handleUpdateQuantity}
+            favorites={favorites}
+            onToggleFavorite={handleToggleFavorite}
           />
         ) : (
           <>
@@ -1048,6 +620,8 @@ export default function App() {
                         cart.find((item) => item._id === product._id)?.quantity || 0
                       }
                       onUpdateQuantity={handleUpdateQuantity}
+                      isFavorite={favorites.includes(product._id)}
+                      onToggleFavorite={handleToggleFavorite}
                     />
                   ))}
                 </div>
@@ -1101,6 +675,12 @@ export default function App() {
         onClearCart={() => setCart([])}
         onQuickCompletePack={handleQuickCompletePack}
         onProceedToCheckout={handleProceedToCheckout}
+      />
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        user={authUser}
+        onClose={() => setIsAuthModalOpen(false)}
       />
     </div>
   );
