@@ -1,6 +1,6 @@
 import { INDIVIDUAL_PRICE } from '../lib/pricing';
 
-export const FALLBACK_PRODUCTS = [
+const fallbackProducts = [
   {
     _id: 'fallback-1',
     title: "Breaking News: I Don't Care",
@@ -519,3 +519,8 @@ export const FALLBACK_PRODUCTS = [
     inStock: true,
   },
 ];
+
+export const FALLBACK_PRODUCTS = fallbackProducts.map((product) => ({
+  ...product,
+  slug: product.imageUrl.split('/').pop().replace(/\.[^.]+$/, ''),
+}));

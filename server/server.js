@@ -1,6 +1,6 @@
 import express from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import mongoose from 'mongoose';
+import mongoose, { isValidObjectId } from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
@@ -20,9 +20,23 @@ const PACK_STICKER_COUNT = 12;
 const PACK_PRICE = 199;
 const FREE_DELIVERY_THRESHOLD = 299;
 const DELIVERY_FEE = 40;
-const firebaseServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
-  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)
-  : null;
+let firebaseServiceAccount = null;
+if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+  try {
+    firebaseServiceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    if (
+      !firebaseServiceAccount ||
+      typeof firebaseServiceAccount !== 'object' ||
+      Array.isArray(firebaseServiceAccount) ||
+      typeof firebaseServiceAccount.private_key !== 'string' ||
+      typeof firebaseServiceAccount.client_email !== 'string'
+    ) {
+      throw new TypeError('service account JSON must contain a client_email and private_key');
+    }
+  } catch (error) {
+    console.warn('FIREBASE_SERVICE_ACCOUNT_JSON is invalid; using application default credentials:', error.message);
+  }
+}
 const firebaseApp = getApps().length
   ? getApp()
   : initializeApp({
@@ -33,7 +47,17 @@ const firebaseAuth = getAuth(firebaseApp);
 
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors());
+const allowedOrigins = new Set([
+  'https://peelro.netlify.app',
+  'http://localhost:5173',
+  'http://localhost:4173',
+  ...(process.env.CLIENT_ORIGIN ? [process.env.CLIENT_ORIGIN] : []),
+]);
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
+}));
 app.use(express.json({ limit: '20kb' }));
 
 const orderLimiter = rateLimit({
@@ -49,8 +73,25 @@ app.get('/', (req, res) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, dbReady: mongoose.connection.readyState === 1 });
 });
+
+function getOptionalFirebaseUser(req, res) {
+  const authorization = req.headers.authorization;
+  if (authorization === undefined) return Promise.resolve(null);
+  const match = typeof authorization === 'string'
+    ? authorization.match(/^Bearer\s+(.+)$/i)
+    : null;
+  if (!match) {
+    res.status(401).json({ message: 'A valid Firebase sign-in is required.' });
+    return Promise.resolve(undefined);
+  }
+
+  return firebaseAuth.verifyIdToken(match[1]).catch(() => {
+    res.status(401).json({ message: 'A valid Firebase sign-in is required.' });
+    return undefined;
+  });
+}
 
 async function requireFirebaseUser(req, res, next) {
   const authorization = req.headers.authorization;
@@ -249,19 +290,19 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
     });
   }
 
-  const seenProductIds = new Set();
-  const normalizedItems = [];
-
+  const requestedItems = [];
   for (const item of items) {
+    const hasProductId = typeof item?.productId === 'string' && item.productId.trim();
+    const hasTitle = typeof item?.title === 'string' && item.title.trim();
     if (
       !item ||
       typeof item !== 'object' ||
-      typeof item.productId !== 'string' ||
-      !item.productId.trim() ||
-      item.productId.trim().length > 120 ||
-      typeof item.title !== 'string' ||
-      !item.title.trim() ||
-      item.title.trim().length > 150 ||
+      (!hasProductId && !hasTitle) ||
+      (!hasTitle && !isValidObjectId(item.productId)) ||
+      (item.productId !== undefined &&
+        (typeof item.productId !== 'string' || !item.productId.trim() || item.productId.trim().length > 120)) ||
+      (item.title !== undefined &&
+        (typeof item.title !== 'string' || !item.title.trim() || item.title.trim().length > 150)) ||
       !Number.isInteger(item.quantity) ||
       item.quantity < 1 ||
       item.quantity > 999
@@ -271,7 +312,54 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
       });
     }
 
-    const productId = item.productId.trim();
+    requestedItems.push({
+      productId: hasProductId ? item.productId.trim() : '',
+      title: hasTitle ? item.title.trim() : '',
+      quantity: item.quantity,
+    });
+  }
+
+  const firebaseUser = await getOptionalFirebaseUser(req, res);
+  if (firebaseUser === undefined) return;
+
+  const productLookups = requestedItems.map((item) => {
+    const lookup = [];
+    if (isValidObjectId(item.productId)) lookup.push({ _id: item.productId });
+    if (item.title) {
+      lookup.push({
+        title: new RegExp(`^${item.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+      });
+    }
+    return { $or: lookup };
+  });
+
+  let products;
+  try {
+    products = await Product.find({ $or: productLookups }).lean();
+  } catch (error) {
+    console.error('Failed to validate ordered products:', error);
+    return res.status(503).json({ message: 'Products are temporarily unavailable.' });
+  }
+
+  const productsById = new Map(products.map((product) => [String(product._id), product]));
+  const productsByTitle = new Map(products.map((product) => [product.title.toLowerCase(), product]));
+  const seenProductIds = new Set();
+  const normalizedItems = [];
+
+  for (const item of requestedItems) {
+    const product = (isValidObjectId(item.productId) && productsById.get(item.productId)) ||
+      (item.title && productsByTitle.get(item.title.toLowerCase()));
+    if (!product) {
+      return res.status(400).json({
+        message: item.title
+          ? `Sticker "${item.title}" is no longer available.`
+          : 'One or more stickers are no longer available.',
+      });
+    }
+    if (product.inStock === false) {
+      return res.status(400).json({ message: `"${product.title}" is currently out of stock.` });
+    }
+    const productId = String(product._id);
     if (seenProductIds.has(productId)) {
       return res.status(400).json({
         message: 'Each sticker design should appear only once in the order.'
@@ -281,9 +369,9 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
     seenProductIds.add(productId);
     normalizedItems.push({
       productId,
-      title: item.title.trim(),
+      title: product.title,
       quantity: item.quantity,
-      unitPrice: INDIVIDUAL_PRICE
+      unitPrice: product.price,
     });
   }
 
@@ -292,9 +380,12 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
     0
   );
   const packCount = Math.floor(totalStickers / PACK_STICKER_COUNT);
-  const remainingStickers = totalStickers % PACK_STICKER_COUNT;
-  const subtotal =
-    packCount * PACK_PRICE + remainingStickers * INDIVIDUAL_PRICE;
+  const rawSubtotal = normalizedItems.reduce(
+    (total, item) => total + item.unitPrice * item.quantity,
+    0
+  );
+  const packSavings = packCount * (INDIVIDUAL_PRICE * PACK_STICKER_COUNT - PACK_PRICE);
+  const subtotal = Math.max(0, rawSubtotal - packSavings);
   const deliveryFee =
     subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
   const total = subtotal + deliveryFee;
@@ -313,6 +404,12 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
           deliveryFee,
           total,
           customer: normalizedCustomer,
+          ...(firebaseUser
+            ? {
+                firebaseUid: firebaseUser.uid,
+                email: firebaseUser.email || '',
+              }
+            : {}),
           status: 'pending_whatsapp'
         });
 
@@ -338,6 +435,32 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
   return res.status(503).json({
     message: 'Order backup is temporarily unavailable.'
   });
+});
+
+app.get('/api/orders/my', requireFirebaseUser, async (req, res) => {
+  try {
+    const orders = await Order.find({ firebaseUid: req.firebaseUser.uid })
+      .sort({ createdAt: -1 })
+      .select('orderNumber createdAt total totalStickers status')
+      .lean();
+    return res.json(orders);
+  } catch (error) {
+    console.error('Failed to fetch customer orders:', error);
+    return res.status(500).json({ message: 'Failed to fetch your orders.' });
+  }
+});
+
+app.get('/api/orders/:orderNumber', async (req, res) => {
+  try {
+    const order = await Order.findOne({ orderNumber: req.params.orderNumber })
+      .select('orderNumber createdAt total totalStickers status')
+      .lean();
+    if (!order) return res.status(404).json({ message: 'Order not found.' });
+    return res.json(order);
+  } catch (error) {
+    console.error('Failed to fetch order status:', error);
+    return res.status(500).json({ message: 'Failed to fetch order status.' });
+  }
 });
 
 app.post('/api/products', async (req, res) => {
@@ -366,8 +489,10 @@ app.post('/api/products', async (req, res) => {
       description = '',
       inStock = true
     } = req.body;
+    const slug = imageUrl.trim().split('/').pop().replace(/\.[^.]+$/, '').toLowerCase();
 
     const product = await Product.create({
+      slug,
       title: title.trim(),
       category: category.trim().toLowerCase(),
       size: size.trim(),

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ShoppingBag, Sparkles } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import Navbar from './components/Navbar';
-import AuthModal from './components/AuthModal';
 import Hero from './components/Hero';
 import AboutUs from './components/AboutUs';
 import QualitySpecs from './components/QualitySpecs';
@@ -13,11 +12,17 @@ import BundleBanner from './components/BundleBanner';
 import CartDrawer from './components/CartDrawer';
 import Faq from './components/Faq';
 import Footer from './components/Footer';
-import { calculateCart, INDIVIDUAL_PRICE, WHATSAPP_NUMBER } from './lib/pricing';
+import {
+  calculateCart,
+  getStickerPrice,
+  INDIVIDUAL_PRICE,
+  WHATSAPP_NUMBER,
+} from './lib/pricing';
 import { FALLBACK_PRODUCTS } from './data/products';
 import { auth } from './lib/firebase';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://peelro-store.onrender.com';
+const AuthModal = lazy(() => import('./components/AuthModal'));
 const CART_STORAGE_KEY = 'peelro_cart_v1';
 const FAVORITES_STORAGE_KEY = 'peelro_favorites_v1';
 
@@ -30,6 +35,21 @@ function loadFavorites() {
   } catch {
     return [];
   }
+}
+
+function favoriteKey(product) {
+  return product.slug || product.imageUrl || product._id;
+}
+
+function normalizeFavoriteKeys(values, products) {
+  const aliases = new Map();
+  products.forEach((product) => {
+    const key = favoriteKey(product);
+    [product._id, product.slug, product.imageUrl].forEach((alias) => {
+      if (alias) aliases.set(alias, key);
+    });
+  });
+  return [...new Set(values.map((value) => aliases.get(value) || value))];
 }
 
 function loadValidatedCart() {
@@ -86,6 +106,8 @@ function getCatalogFilterFromUrl(parameter, options) {
 export default function App() {
   const [products, setProducts] = useState([]);
   const [favorites, setFavorites] = useState(loadFavorites);
+  const favoritesRef = useRef(favorites);
+  const [favoriteNotice, setFavoriteNotice] = useState('');
   const [authUser, setAuthUser] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -101,6 +123,11 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const pendingScrollSectionRef = useRef(null);
   const favoritesSyncQueueRef = useRef(Promise.resolve());
+
+  const updateFavorites = (nextFavorites) => {
+    favoritesRef.current = nextFavorites;
+    setFavorites(nextFavorites);
+  };
 
   useEffect(() => {
     fetch(`${API_BASE}/api/health`, { cache: 'no-store' }).catch((error) => {
@@ -119,21 +146,38 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
-      if (!user) return;
+      if (!user || products.length === 0) return;
 
       const sync = favoritesSyncQueueRef.current.then(async () => {
         const token = await user.getIdToken();
+        const localFavorites = normalizeFavoriteKeys(loadFavorites(), products);
         const response = await fetch(`${API_BASE}/api/users/sync-favorites`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ favorites: loadFavorites() }),
+          body: JSON.stringify({ favorites: localFavorites }),
         });
         if (!response.ok) throw new Error(`Favorite sync failed (HTTP ${response.status})`);
         const result = await response.json();
-        if (Array.isArray(result.favorites)) setFavorites(result.favorites);
+        if (Array.isArray(result.favorites)) {
+          const stableFavorites = normalizeFavoriteKeys(result.favorites, products);
+          updateFavorites(stableFavorites);
+          if (stableFavorites.some((favorite) => !result.favorites.includes(favorite))) {
+            const canonicalResponse = await fetch(`${API_BASE}/api/users/favorites`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ favorites: stableFavorites }),
+            });
+            if (!canonicalResponse.ok) {
+              throw new Error(`Favorite migration failed (HTTP ${canonicalResponse.status})`);
+            }
+          }
+        }
       });
       favoritesSyncQueueRef.current = sync.catch((error) => {
         console.error('Failed to sync account favorites:', error);
@@ -141,7 +185,7 @@ export default function App() {
     });
 
     return unsubscribe;
-  }, []);
+  }, [products]);
 
   useEffect(() => {
     try {
@@ -151,11 +195,12 @@ export default function App() {
     }
   }, [cart]);
 
-  const handleToggleFavorite = async (productId) => {
-    const nextFavorites = favorites.includes(productId)
-      ? favorites.filter((id) => id !== productId)
-      : [...favorites, productId];
-    setFavorites(nextFavorites);
+  const handleToggleFavorite = async (productKey) => {
+    const previousFavorites = favoritesRef.current;
+    const nextFavorites = previousFavorites.includes(productKey)
+      ? previousFavorites.filter((id) => id !== productKey)
+      : [...previousFavorites, productKey];
+    updateFavorites(nextFavorites);
 
     if (!authUser) return;
 
@@ -173,6 +218,12 @@ export default function App() {
     });
     favoritesSyncQueueRef.current = update.catch((error) => {
       console.error('Failed to update account favorites:', error);
+      if (favoritesRef.current.length === nextFavorites.length &&
+          favoritesRef.current.every((id, index) => id === nextFavorites[index])) {
+        updateFavorites(previousFavorites);
+      }
+      setFavoriteNotice('Could not sync that saved sticker. Your local change has been reverted.');
+      window.setTimeout(() => setFavoriteNotice(''), 3500);
     });
   };
 
@@ -296,7 +347,9 @@ export default function App() {
 
   const getCategoryCount = (catId) => {
     if (catId === 'all') return products.length;
-    if (catId === 'saved') return products.filter((item) => favorites.includes(item._id)).length;
+    if (catId === 'saved') {
+      return products.filter((item) => favorites.includes(favoriteKey(item))).length;
+    }
     return products.filter((item) => item.category === catId).length;
   };
 
@@ -304,7 +357,7 @@ export default function App() {
     const matchesCategory =
       selectedCategory === 'all' ||
       (selectedCategory === 'saved'
-        ? favorites.includes(product._id)
+        ? favorites.includes(favoriteKey(product))
         : product.category === selectedCategory);
     const matchesFinish =
       selectedFinish === 'all' || (product.finish || 'matte') === selectedFinish;
@@ -411,19 +464,27 @@ export default function App() {
   }) => {
     const fallbackSummary = calculateCart(items);
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
     let response;
 
     try {
+      let token = null;
+      try {
+        token = await auth.currentUser?.getIdToken();
+      } catch (error) {
+        console.error('Could not attach the signed-in user to the order:', error);
+      }
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
       response = await fetch(`${API_BASE}/api/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           items: items.map((item) => ({
             productId: String(item._id),
             title: item.title,
             quantity: item.quantity,
-            unitPrice: INDIVIDUAL_PRICE,
+            unitPrice: getStickerPrice(item),
           })),
           customer,
         }),
@@ -433,7 +494,7 @@ export default function App() {
       window.clearTimeout(timeoutId);
     }
 
-    if (response && response.status >= 400 && response.status < 500) {
+    if (response?.status === 400) {
       const errorBody = await response.json().catch(() => ({}));
       throw new Error(errorBody.message || 'Check your order and delivery details.');
     }
@@ -455,9 +516,7 @@ export default function App() {
       }
     }
 
-    const orderNumber =
-      savedOrder?.orderNumber ||
-      `PEELRO-${Math.floor(1000 + Math.random() * 9000)}`;
+    const orderNumber = savedOrder?.orderNumber || null;
     const subtotal = savedOrder?.subtotal ?? fallbackSummary.subtotal;
     const deliveryFee = savedOrder?.deliveryFee ?? fallbackSummary.deliveryFee;
     const total = savedOrder?.total ?? fallbackSummary.total;
@@ -467,13 +526,14 @@ export default function App() {
     );
     const itemLines = items
       .map((item, idx) => {
-        return `${idx + 1}. ${item.title} × ${item.quantity} — ₹${INDIVIDUAL_PRICE * item.quantity}`;
+        return `${idx + 1}. ${item.title} × ${item.quantity} — ₹${getStickerPrice(item) * item.quantity}`;
       })
       .join('\n');
     const deliveryText = deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`;
     const packDiscountText = packSavings > 0 ? `\nPack discount: -₹${packSavings}` : '';
     const addressBlock = `\n\nDelivery Details:\nName: ${customer.name}\nPhone: ${customer.phone}\nAddress: ${customer.address}, ${customer.city} - ${customer.pincode}\nPayment preference: ${customer.paymentMethod}`;
-    const message = `Hi PEELRO! I would like to place an order.\nOrder reference: ${orderNumber}\n\n${itemLines}${packDiscountText}\n\nTotal stickers: ${fallbackSummary.totalStickers}\nSubtotal: ₹${subtotal}\nDelivery: ${deliveryText}\nTotal payable: ₹${total}${addressBlock}`;
+    const orderReference = orderNumber ? `\nOrder reference: ${orderNumber}\n` : '';
+    const message = `Hi PEELRO! I would like to place an order.${orderReference}\n${itemLines}${packDiscountText}\n\nTotal stickers: ${fallbackSummary.totalStickers}\nSubtotal: ₹${subtotal}\nDelivery: ${deliveryText}\nTotal payable: ₹${total}${addressBlock}`;
     const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
     return {
       orderNumber,
@@ -504,6 +564,11 @@ export default function App() {
       />
 
       <main className="flex-1">
+        {favoriteNotice && (
+          <div role="status" className="fixed bottom-4 left-1/2 z-[80] -translate-x-1/2 border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm text-white shadow-xl">
+            {favoriteNotice}
+          </div>
+        )}
         {selectedProduct ? (
           <ProductDetail
             key={selectedProduct._id}
@@ -620,8 +685,8 @@ export default function App() {
                         cart.find((item) => item._id === product._id)?.quantity || 0
                       }
                       onUpdateQuantity={handleUpdateQuantity}
-                      isFavorite={favorites.includes(product._id)}
-                      onToggleFavorite={handleToggleFavorite}
+                      isFavorite={favorites.includes(favoriteKey(product))}
+                      onToggleFavorite={() => handleToggleFavorite(favoriteKey(product))}
                     />
                   ))}
                 </div>
@@ -677,11 +742,14 @@ export default function App() {
         onProceedToCheckout={handleProceedToCheckout}
       />
 
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        user={authUser}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
+      <Suspense fallback={null}>
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          user={authUser}
+          favoritesCount={favorites.length}
+          onClose={() => setIsAuthModalOpen(false)}
+        />
+      </Suspense>
     </div>
   );
 }

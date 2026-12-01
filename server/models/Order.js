@@ -64,6 +64,8 @@ const OrderSchema = new mongoose.Schema(
     deliveryFee: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 0 },
     customer: { type: CustomerSchema, required: true },
+    firebaseUid: { type: String, default: '', index: true },
+    email: { type: String, default: '', trim: true, lowercase: true, maxlength: 254 },
     status: {
       type: String,
       enum: ['pending_whatsapp'],

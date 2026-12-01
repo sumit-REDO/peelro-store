@@ -18,6 +18,7 @@ export default function ProductDetail({
   const [addedNotice, setAddedNotice] = useState(false);
   const imageFallback = '/stickers/calendar-wtf.png';
   const imageSource = product.imageUrl || imageFallback;
+  const productFavoriteKey = product.slug || product.imageUrl || product._id;
   const unitPrice = Number(product.price) > 0 ? Number(product.price) : INDIVIDUAL_PRICE;
 
   const recommended = allProducts
@@ -93,17 +94,17 @@ export default function ProductDetail({
               </span>
               <button
                 type="button"
-                onClick={() => onToggleFavorite?.(product._id)}
-                aria-label={favorites.includes(product._id) ? 'Remove from saved stickers' : 'Save sticker'}
-                aria-pressed={favorites.includes(product._id)}
+                onClick={() => onToggleFavorite?.(productFavoriteKey)}
+                aria-label={favorites.includes(productFavoriteKey) ? 'Remove from saved stickers' : 'Save sticker'}
+                aria-pressed={favorites.includes(productFavoriteKey)}
                 className={`ml-auto inline-flex min-h-11 items-center gap-2 border border-[#1F4A52] px-3 text-xs font-semibold transition-colors ${
-                  favorites.includes(product._id)
+                  favorites.includes(productFavoriteKey)
                     ? 'text-[#FF0E1A]'
                     : 'text-[#8B8F8E] hover:text-[#FF0E1A]'
                 }`}
               >
-                <Heart size={16} fill={favorites.includes(product._id) ? 'currentColor' : 'none'} />
-                <span>{favorites.includes(product._id) ? 'Saved' : 'Save'}</span>
+                <Heart size={16} fill={favorites.includes(productFavoriteKey) ? 'currentColor' : 'none'} />
+                <span>{favorites.includes(productFavoriteKey) ? 'Saved' : 'Save'}</span>
               </button>
             </div>
 
@@ -182,7 +183,7 @@ export default function ProductDetail({
                 cart.find((cartItem) => cartItem._id === item._id)?.quantity || 0
               }
               onUpdateQuantity={onUpdateQuantity}
-              isFavorite={favorites.includes(item._id)}
+              isFavorite={favorites.includes(item.slug || item.imageUrl || item._id)}
               onToggleFavorite={onToggleFavorite}
             />
           ))}

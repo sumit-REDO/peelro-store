@@ -14,6 +14,7 @@ export default function ProductCard({
   const [justAdded, setJustAdded] = useState(false);
   const imageFallback = '/stickers/calendar-wtf.png';
   const imageSource = product.imageUrl || imageFallback;
+  const productFavoriteKey = product.slug || product.imageUrl || product._id;
   const unitPrice = Number(product.price) > 0 ? Number(product.price) : INDIVIDUAL_PRICE;
 
   const handleAdd = (event) => {
@@ -36,7 +37,7 @@ export default function ProductCard({
         </div>
         <button
           type="button"
-          onClick={() => onToggleFavorite?.(product._id)}
+          onClick={() => onToggleFavorite?.(productFavoriteKey)}
           aria-label={isFavorite ? `Remove ${product.title} from saved stickers` : `Save ${product.title}`}
           aria-pressed={isFavorite}
           className={`flex h-9 w-9 shrink-0 items-center justify-center border border-[#1F4A52] transition-colors ${

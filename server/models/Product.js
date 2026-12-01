@@ -2,6 +2,12 @@ import mongoose from 'mongoose';
 
 const ProductSchema = new mongoose.Schema(
   {
+    slug: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 180
+    },
     title: {
       type: String,
       required: true,

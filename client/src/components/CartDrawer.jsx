@@ -45,6 +45,8 @@ export default function CartDrawer({
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState(null);
+  const [checkoutRequest, setCheckoutRequest] = useState(null);
+  const [isRetryingSave, setIsRetryingSave] = useState(false);
 
   const drawerRef = useRef(null);
   const checkoutFormRef = useRef(null);
@@ -216,8 +218,26 @@ export default function CartDrawer({
           pincode: cleanPin,
         },
       });
-      if (whatsappWindow && !whatsappWindow.closed) {
+      const request = {
+        cart,
+        totalStickers,
+        subtotal: discountedSubtotal,
+        deliveryFee,
+        finalTotal,
+        customer: {
+          ...customer,
+          name: customer.name.trim(),
+          phone: cleanPhone,
+          address: customer.address.trim(),
+          city: customer.city.trim(),
+          pincode: cleanPin,
+        },
+      };
+      setCheckoutRequest(request);
+      if (confirmation.backupSaved && whatsappWindow && !whatsappWindow.closed) {
         whatsappWindow.location.replace(confirmation.whatsappUrl);
+      } else if (whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.close();
       }
       setOrderConfirmation(confirmation);
       setStep('confirmation');
@@ -235,9 +255,37 @@ export default function CartDrawer({
     onClearCart?.();
     setStep('bag');
     setOrderConfirmation(null);
+    setCheckoutRequest(null);
     setFormError('');
     setFieldErrors({});
     onClose();
+  };
+
+  const handleRetrySave = async () => {
+    if (!checkoutRequest || isRetryingSave) return;
+    const whatsappWindow = window.open('about:blank', '_blank');
+    setFormError('');
+    setIsRetryingSave(true);
+    try {
+      const confirmation = await onProceedToCheckout(checkoutRequest);
+      setOrderConfirmation(confirmation);
+      if (confirmation.backupSaved && whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.location.replace(confirmation.whatsappUrl);
+      } else if (whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.close();
+      }
+    } catch (error) {
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+      setFormError(error.message || 'Could not save your order. Please retry.');
+    } finally {
+      setIsRetryingSave(false);
+    }
+  };
+
+  const handleSendViaWhatsApp = () => {
+    if (orderConfirmation?.whatsappUrl) {
+      window.open(orderConfirmation.whatsappUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -523,41 +571,51 @@ export default function CartDrawer({
                   <p className="mt-2 text-sm leading-6 text-[#8B8F8E]">
                     {orderConfirmation?.backupSaved
                       ? 'We saved a backup of your order. Send it on WhatsApp to confirm it with PEELRO.'
-                      : 'We could not save a server backup right now. Your order details are ready—send them on WhatsApp so PEELRO can confirm.'}
+                      : 'Could not save order to server — you can retry saving or send your order directly on WhatsApp without an order ID.'}
                   </p>
                 </div>
 
-                <div className="border border-[#1F4A52] bg-[#0D2F36] p-4">
+                {orderConfirmation?.backupSaved && (
+                  <div className="border border-[#1F4A52] bg-[#0D2F36] p-4">
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-[#8B8F8E]">
                     Order reference
                   </p>
                   <p className="mt-1 font-mono text-lg font-bold text-[#FFFACD]">
                     {orderConfirmation?.orderNumber}
                   </p>
-                  {orderConfirmation?.backupSaved === false && (
-                    <p className="mt-2 text-xs leading-5 text-[#8B8F8E]">
-                      This is a temporary reference; it is not stored in MongoDB.
-                    </p>
-                  )}
                 </div>
+                )}
+                {formError && <p role="alert" className="text-sm text-[#FF7A80]">{formError}</p>}
               </div>
 
               <div className="space-y-2 border-t border-[#1F4A52] pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (orderConfirmation?.whatsappUrl) {
-                      window.open(
-                        orderConfirmation.whatsappUrl,
-                        '_blank',
-                        'noopener,noreferrer'
-                      );
-                    }
-                  }}
-                  className="min-h-12 w-full bg-[#FF0E1A] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#B50B16]"
-                >
-                  Re-open WhatsApp
-                </button>
+                {orderConfirmation?.backupSaved ? (
+                  <button
+                    type="button"
+                    onClick={handleSendViaWhatsApp}
+                    className="min-h-12 w-full bg-[#FF0E1A] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#B50B16]"
+                  >
+                    Re-open WhatsApp
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleRetrySave}
+                      disabled={isRetryingSave}
+                      className="min-h-12 w-full border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm font-bold text-white transition-colors hover:border-[#B50B16] disabled:opacity-60"
+                    >
+                      {isRetryingSave ? 'Retrying…' : 'Retry Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSendViaWhatsApp}
+                      className="min-h-12 w-full bg-[#FF0E1A] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#B50B16]"
+                    >
+                      Send via WhatsApp Anyway
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={handleDoneAndClearBag}

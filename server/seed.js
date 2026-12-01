@@ -477,13 +477,18 @@ const realStickers = [
   }
 ];
 
+const stickersWithSlugs = realStickers.map((sticker) => ({
+  ...sticker,
+  slug: sticker.imageUrl.split('/').pop().replace(/\.[^.]+$/, ''),
+}));
+
 const seedDatabase = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
     console.log('✅ Connected to MongoDB Atlas...');
 
     await Product.deleteMany();
-    await Product.insertMany(realStickers);
+    await Product.insertMany(stickersWithSlugs);
 
     console.log(`🎉 All ${realStickers.length} PEELRO stickers saved to MongoDB Atlas successfully!`);
     process.exit();
