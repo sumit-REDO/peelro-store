@@ -69,7 +69,6 @@ function loadValidatedCart() {
           typeof item.title === 'string' &&
           item.title.trim() !== '' &&
           Number.isFinite(Number(item.quantity)) &&
-          Number.isFinite(Number(item.quantity)) &&
           Number(item.quantity) >= 1
       )
       .map((item) => ({
@@ -276,24 +275,16 @@ export default function App() {
           const apiProducts =
             Array.isArray(data) && data.length > 0 ? data : FALLBACK_PRODUCTS;
           const apiImageUrls = new Set(apiProducts.map((item) => item.imageUrl));
-          const missingFallbacks = FALLBACK_PRODUCTS.filter(
-            (item) => !apiImageUrls.has(item.imageUrl)
+          const newStickerProducts = FALLBACK_PRODUCTS.filter(
+            (item) => item._id.startsWith('new-') && !apiImageUrls.has(item.imageUrl)
           );
-          const mergedProducts = [...apiProducts, ...missingFallbacks];
-          setProducts(mergedProducts);
-          updateFavorites(normalizeFavoriteKeys(favoritesRef.current, mergedProducts));
+          setProducts([...apiProducts, ...newStickerProducts]);
         }
-      } catch {
-        if (isMounted) {
-          setProducts(FALLBACK_PRODUCTS);
-          updateFavorites(
-            normalizeFavoriteKeys(favoritesRef.current, FALLBACK_PRODUCTS)
-          );
-        }
+      } catch (err) {
+        console.error('Error fetching catalog, using built-in studio catalog:', err);
+        if (isMounted) setProducts(FALLBACK_PRODUCTS);
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     }
 
@@ -304,28 +295,100 @@ export default function App() {
     };
   }, []);
 
-  const addToCart = (product, qtyToAdd = 1) => {
-    const unitPrice = getStickerPrice(product);
+  useEffect(() => {
+    const syncProductFromHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#product-')) {
+        const productId = hash.replace('#product-', '');
+        const match = products.find((item) => item._id === productId);
+        if (match) setSelectedProduct(match);
+      } else {
+        setSelectedProduct(null);
+      }
+    };
+
+    syncProductFromHash();
+    window.addEventListener('hashchange', syncProductFromHash);
+    window.addEventListener('popstate', syncProductFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncProductFromHash);
+      window.removeEventListener('popstate', syncProductFromHash);
+    };
+  }, [products]);
+
+  const handleSelectProduct = (product) => {
+    setSelectedProduct(product);
+    window.location.hash = `product-${product._id}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackToCatalog = () => {
+    setSelectedProduct(null);
+    window.history.pushState('', document.title, window.location.pathname + window.location.search);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavigate = (sectionId) => {
+    if (selectedProduct) {
+      setSelectedProduct(null);
+      window.history.pushState('', document.title, window.location.pathname + window.location.search);
+    } else {
+      const el = document.getElementById(sectionId);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    pendingScrollSectionRef.current = sectionId;
+  };
+
+  const getCategoryCount = (catId) => {
+    if (catId === 'all') return products.length;
+    if (catId === 'saved') {
+      return products.filter((item) => favorites.includes(favoriteKey(item))).length;
+    }
+    return products.filter((item) => item.category === catId).length;
+  };
+
+  const filteredProducts = products.filter((product) => {
+    const matchesCategory =
+      selectedCategory === 'all' ||
+      (selectedCategory === 'saved'
+        ? favorites.includes(favoriteKey(product))
+        : product.category === selectedCategory);
+    const matchesFinish =
+      selectedFinish === 'all' || (product.finish || 'matte') === selectedFinish;
+    const term = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !term ||
+      (product.title && product.title.toLowerCase().includes(term)) ||
+      (product.category && product.category.toLowerCase().includes(term)) ||
+      (product.description && product.description.toLowerCase().includes(term));
+
+    return matchesCategory && matchesFinish && matchesSearch;
+  });
+
+  const handleAddToCart = (product, qty = 1) => {
+    if (!product || product.inStock === false) return;
+    const countToAdd = Number.isFinite(qty) && qty > 0 ? Math.floor(qty) : 1;
     setCart((prev) => {
       const existing = prev.find((item) => item._id === product._id);
       if (existing) {
         return prev.map((item) =>
           item._id === product._id
-            ? { ...item, price: unitPrice, quantity: item.quantity + qtyToAdd }
+            ? { ...item, quantity: item.quantity + countToAdd }
             : item
         );
       }
-      return [...prev, { ...product, price: unitPrice, quantity: qtyToAdd }];
+      return [...prev, { ...product, quantity: countToAdd }];
     });
   };
 
-  const updateQuantity = (id, delta) => {
+  const handleUpdateQuantity = (productId, delta) => {
     setCart((prev) =>
       prev
         .map((item) => {
-          if (item._id === id) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
+          if (item._id === productId) {
+            const nextQty = item.quantity + delta;
+            return nextQty > 0 ? { ...item, quantity: nextQty } : null;
           }
           return item;
         })
@@ -333,208 +396,245 @@ export default function App() {
     );
   };
 
-  const removeFromCart = (id) => {
-    setCart((prev) => prev.filter((item) => item._id !== id));
+  const handleRemoveFromCart = (productId) => {
+    setCart((prev) => prev.filter((item) => item._id !== productId));
   };
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const handleQuickCompletePack = () => {
+    const { remainingStickers } = calculateCart(cart);
+    if (remainingStickers === 0 || products.length === 0) return;
 
-  const completeStudioPack = (neededCount) => {
-    if (!neededCount || neededCount <= 0 || products.length === 0) return;
+    const needed = 12 - remainingStickers;
+    const cartIds = new Set(cart.map((item) => item._id));
+    const unpickedProducts = products.filter(
+      (product) => product.inStock !== false && !cartIds.has(product._id)
+    );
+    const shuffledProducts = [...unpickedProducts];
+
+    for (let index = shuffledProducts.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [shuffledProducts[index], shuffledProducts[swapIndex]] = [
+        shuffledProducts[swapIndex],
+        shuffledProducts[index],
+      ];
+    }
+
+    const selectedProducts = shuffledProducts.slice(0, needed);
+    while (selectedProducts.length < needed) {
+      const availableProducts = products.filter((product) => product.inStock !== false);
+      if (availableProducts.length === 0) return;
+      selectedProducts.push(
+        availableProducts[Math.floor(Math.random() * availableProducts.length)]
+      );
+    }
 
     setCart((prev) => {
-      const nextCart = prev.map((item) => ({ ...item }));
-      const inCartIds = new Set(nextCart.map((item) => item._id));
+      const additions = new Map();
+      selectedProducts.forEach((product) => {
+        const current = additions.get(product._id);
+        additions.set(product._id, {
+          product,
+          quantity: (current?.quantity || 0) + 1,
+        });
+      });
 
-      const unpicked = products.filter((p) => !inCartIds.has(p._id));
-      const pool = unpicked.length >= neededCount ? unpicked : products;
+      const existingIds = new Set(prev.map((item) => item._id));
+      const updatedItems = prev.map((item) => {
+        const addition = additions.get(item._id);
+        return addition
+          ? { ...item, quantity: item.quantity + addition.quantity }
+          : item;
+      });
+      const newItems = [...additions.values()]
+        .filter(({ product }) => !existingIds.has(product._id))
+        .map(({ product, quantity }) => ({ ...product, quantity }));
 
-      for (let i = 0; i < neededCount; i += 1) {
-        const candidate = pool[i % pool.length];
-        const unitPrice = getStickerPrice(candidate);
-        const existing = nextCart.find((item) => item._id === candidate._id);
-        if (existing) {
-          existing.quantity += 1;
-          existing.price = unitPrice;
-        } else {
-          nextCart.push({ ...candidate, price: unitPrice, quantity: 1 });
-        }
-      }
-
-      return nextCart;
+      return [...updatedItems, ...newItems];
     });
   };
 
-  const getProductCartQuantity = (productId) => {
-    const found = cart.find((item) => item._id === productId);
-    return found ? found.quantity : 0;
-  };
+  const handleProceedToCheckout = async ({
+    cart: items,
+    customer,
+  }) => {
+    const fallbackSummary = calculateCart(items);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+    let response;
 
-  const handleOpenProduct = (product) => {
-    setSelectedProduct(product);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+    try {
+      let token = null;
+      try {
+        token = await auth.currentUser?.getIdToken();
+      } catch (error) {
+        console.error('Could not attach the signed-in user to the order:', error);
+      }
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      response = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          items: items.map((item) => ({
+            productId: String(item._id),
+            title: item.title,
+            quantity: item.quantity,
+            unitPrice: getStickerPrice(item),
+          })),
+          customer,
+        }),
+        signal: controller.signal,
+      }).catch(() => null);
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
 
-  const handleNavigateToSection = (sectionId) => {
-    if (selectedProduct) {
-      pendingScrollSectionRef.current = sectionId;
-      setSelectedProduct(null);
-    } else {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+    if (response?.status === 400) {
+      const errorBody = await response.json().catch(() => ({}));
+      throw new Error(errorBody.message || 'Check your order and delivery details.');
+    }
+
+    let savedOrder = null;
+    if (response?.ok) {
+      try {
+        const orderBody = await response.json();
+        if (
+          typeof orderBody.orderNumber === 'string' &&
+          Number.isFinite(orderBody.total) &&
+          Number.isFinite(orderBody.subtotal) &&
+          Number.isFinite(orderBody.deliveryFee)
+        ) {
+          savedOrder = orderBody;
+        }
+      } catch {
+        savedOrder = null;
       }
     }
+
+    const orderNumber = savedOrder?.orderNumber || null;
+    const subtotal = savedOrder?.subtotal ?? fallbackSummary.subtotal;
+    const deliveryFee = savedOrder?.deliveryFee ?? fallbackSummary.deliveryFee;
+    const total = savedOrder?.total ?? fallbackSummary.total;
+    const packSavings = Math.max(
+      0,
+      fallbackSummary.rawSubtotal - subtotal
+    );
+    const itemLines = items
+      .map((item, idx) => {
+        return `${idx + 1}. ${item.title} × ${item.quantity} — ₹${getStickerPrice(item) * item.quantity}`;
+      })
+      .join('\n');
+    const deliveryText = deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`;
+    const packDiscountText = packSavings > 0 ? `\nPack discount: -₹${packSavings}` : '';
+    const addressBlock = `\n\nDelivery Details:\nName: ${customer.name}\nPhone: ${customer.phone}\nAddress: ${customer.address}, ${customer.city} - ${customer.pincode}\nPayment preference: ${customer.paymentMethod}`;
+    const orderReference = orderNumber ? `\nOrder reference: ${orderNumber}\n` : '';
+    const message = `Hi PEELRO! I would like to place an order.${orderReference}\n${itemLines}${packDiscountText}\n\nTotal stickers: ${fallbackSummary.totalStickers}\nSubtotal: ₹${subtotal}\nDelivery: ${deliveryText}\nTotal payable: ₹${total}${addressBlock}`;
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    return {
+      orderNumber,
+      whatsappUrl,
+      backupSaved: Boolean(savedOrder),
+      total,
+    };
   };
 
-  const handleSelectCategory = (categoryId) => {
-    setSelectedCategory(categoryId);
-    handleNavigateToSection('catalog');
-  };
-
-  const handleOpenSaved = () => {
-    setSelectedCategory('saved');
-    setSelectedFinish('all');
-    setSearchQuery('');
-    handleNavigateToSection('catalog');
-  };
-
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory =
-      selectedCategory === 'all'
-        ? true
-        : selectedCategory === 'saved'
-          ? favorites.includes(favoriteKey(product))
-          : product.category === selectedCategory;
-    const matchesFinish =
-      selectedFinish === 'all' ||
-      (product.finish || 'matte').toLowerCase() === selectedFinish;
-    const query = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      !query ||
-      product.title.toLowerCase().includes(query) ||
-      (product.description && product.description.toLowerCase().includes(query)) ||
-      (product.category && product.category.toLowerCase().includes(query));
-    return matchesCategory && matchesFinish && matchesSearch;
-  });
-
-  const pricing = calculateCart(cart);
-
-  const relatedProducts = selectedProduct
-    ? products
-        .filter(
-          (p) =>
-            p._id !== selectedProduct._id &&
-            (p.category === selectedProduct.category || p.featured)
-        )
-        .slice(0, 4)
-    : [];
+  const {
+    totalStickers: cartCount,
+    packCount,
+    remainingStickers: remainingForPack,
+    subtotal: currentSubtotal,
+  } = calculateCart(cart);
 
   return (
-    <div className="min-h-screen bg-[#0A1518] text-white flex flex-col selection:bg-[#FF0E1A] selection:text-white">
-      <div className="bg-[#FF0E1A] text-white text-[11px] sm:text-xs font-black tracking-widest uppercase py-2.5 px-4 text-center">
-        WATERPROOF VINYL STICKERS • ₹{INDIVIDUAL_PRICE} EACH • 12 FOR ₹199 • FREE
-        DELIVERY OVER ₹299
-      </div>
-
+    <div className="flex min-h-screen flex-col bg-[#0A1518] font-sans text-[#FFFFFF] selection:bg-[#FF0E1A] selection:text-white">
       <Navbar
-        cartCount={pricing.totalItems}
-        savedCount={favorites.length}
-        onOpenCart={() => setIsCartOpen(true)}
-        onOpenSaved={handleOpenSaved}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          if (selectedProduct && val.trim()) {
-            setSelectedProduct(null);
-          }
-        }}
-        onSelectCategory={handleSelectCategory}
-        selectedCategory={selectedCategory}
-        onNavigateToSection={handleNavigateToSection}
+        cartCount={cartCount}
         user={authUser}
-        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenAccount={() => setIsAuthModalOpen(true)}
+        onOpenCart={() => setIsCartOpen(true)}
+        products={products}
+        onSelectProduct={handleSelectProduct}
+        onAddToCart={handleAddToCart}
+        onNavigate={handleNavigate}
       />
 
-      {selectedProduct ? (
-        <main className="flex-1">
+      <main className="flex-1">
+        {favoriteNotice && (
+          <div role="status" className="fixed bottom-4 left-1/2 z-80 -translate-x-1/2 border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm text-white shadow-xl">
+            {favoriteNotice}
+          </div>
+        )}
+        {selectedProduct ? (
           <ProductDetail
+            key={selectedProduct._id}
             product={selectedProduct}
-            cartQuantity={getProductCartQuantity(selectedProduct._id)}
-            onBack={() => setSelectedProduct(null)}
-            onAddToCart={addToCart}
-            onUpdateQuantity={updateQuantity}
-            onOpenCart={() => setIsCartOpen(true)}
-            relatedProducts={relatedProducts}
-            onSelectProduct={handleOpenProduct}
-            isFavorite={favorites.includes(favoriteKey(selectedProduct))}
-            onToggleFavorite={() =>
-              handleToggleFavorite(favoriteKey(selectedProduct))
-            }
+            allProducts={products}
+            onBack={handleBackToCatalog}
+            onAddToCart={handleAddToCart}
+            onSelectProduct={handleSelectProduct}
+            cart={cart}
+            onUpdateQuantity={handleUpdateQuantity}
+            favorites={favorites}
+            onToggleFavorite={handleToggleFavorite}
           />
-        </main>
-      ) : (
-        <>
-          <Hero
-            totalItems={pricing.totalItems}
-            onOpenCart={() => setIsCartOpen(true)}
-          />
-
-          <main
-            id="catalog"
-            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 flex-1 w-full"
-          >
-            <BundleBanner
-              pricing={pricing}
-              onOpenCart={() => setIsCartOpen(true)}
+        ) : (
+          <>
+            <Hero
+              featuredProducts={products.slice(0, 4)}
+              onSelectProduct={handleSelectProduct}
             />
+            <QualitySpecs />
+            <Surfaces />
 
-            <div className="mt-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#1F4A52] pb-6">
-              <div>
-                <span className="text-xs font-extrabold uppercase tracking-widest text-[#FFFACD]">
-                  FRESH STICKER DROPS
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">
-                  Pick Your Vibe
-                </h2>
+            <section id="catalog" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+              <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <div className="mb-1 font-mono text-xs uppercase tracking-widest text-[#8B8F8E]">
+                    Sticker Collection
+                  </div>
+                  <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">
+                    Handcrafted Vinyl Stickers
+                  </h2>
+                </div>
+                <div className="text-xs text-[#8B8F8E]">
+                  Showing {filteredProducts.length} of {products.length} designs
+                </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 no-scrollbar">
-                  {CATEGORIES.map((cat) => {
-                    const label =
-                      cat.id === 'saved'
-                        ? `♥ Saved (${favorites.length})`
-                        : cat.label;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className={`px-4 py-2.5 min-h-11 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                          selectedCategory === cat.id
-                            ? 'bg-[#FF0E1A] text-white shadow-sm shadow-[#FF0E1A]/30'
-                            : 'bg-[#1A1F22] text-[#8B8F8E] hover:bg-[#0D2F36] hover:text-white border border-[#1F4A52]'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
+              <div className="mb-8 flex flex-col justify-between gap-3 border-b border-[#1F4A52] pb-4 lg:flex-row lg:items-center">
+                <div className="scrollbar-none flex items-center gap-2 overflow-x-auto">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`min-h-11 border-b-2 px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                        selectedCategory === cat.id
+                          ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
+                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#B50B16] hover:text-white'
+                      }`}
+                    >
+                      <span>{cat.label}</span>
+                      <span className="ml-1.5 font-mono text-[10px] opacity-75">
+                        ({getCategoryCount(cat.id)})
+                      </span>
+                    </button>
+                  ))}
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-[#1A1F22] p-1 rounded-full border border-[#1F4A52] self-start sm:self-auto">
+                <div className="flex items-center gap-1.5 self-start lg:self-auto">
+                  <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8B8F8E]">
+                    Finish:
+                  </span>
                   {FINISHES.map((fin) => (
                     <button
                       key={fin.id}
                       type="button"
                       onClick={() => setSelectedFinish(fin.id)}
-                      className={`px-3.5 py-2 min-h-9 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`min-h-11 border px-3 py-2 text-xs font-semibold transition-colors ${
                         selectedFinish === fin.id
-                          ? 'bg-[#0D2F36] text-[#FFFACD] border border-[#1F4A52]'
-                          : 'text-[#8B8F8E] hover:text-white'
+                          ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
+                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#B50B16] hover:text-white'
                       }`}
                     >
                       {fin.label}
@@ -542,112 +642,87 @@ export default function App() {
                   ))}
                 </div>
               </div>
-            </div>
 
-            {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mt-8">
-                {[...Array(8)].map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-[#1A1F22] rounded-2xl p-4 border border-[#1F4A52] animate-pulse h-80 flex flex-col justify-between"
+              {loading ? (
+                <div className="py-24 text-center">
+                  <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-2 border-[#FF0E1A] border-t-transparent" />
+                  <p className="text-sm text-[#8B8F8E]">Loading studio collection...</p>
+                </div>
+              ) : filteredProducts.length === 0 ? (
+                <div className="border-y border-[#1F4A52] bg-[#1A1F22] p-8 py-24 text-center">
+                  <p className="mb-2 font-serif text-lg font-bold text-white">
+                    No stickers found
+                  </p>
+                  <p className="mx-auto mb-4 max-w-sm text-sm text-[#8B8F8E]">
+                    Try another category or finish filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory('all');
+                      setSelectedFinish('all');
+                      setSearchQuery('');
+                    }}
+                    className="min-h-11 bg-[#FF0E1A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B50B16]"
                   >
-                    <div className="bg-[#0D2F36] rounded-xl h-48 w-full" />
-                    <div className="space-y-2">
-                      <div className="h-4 bg-[#0D2F36] rounded w-3/4" />
-                      <div className="h-3 bg-[#0D2F36] rounded w-1/2" />
-                    </div>
-                    <div className="h-9 bg-[#0D2F36] rounded-xl w-full" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="text-center py-16 bg-[#1A1F22] rounded-3xl border border-[#1F4A52] mt-8 px-4">
-                <p className="text-lg font-bold text-white">
-                  {selectedCategory === 'saved'
-                    ? 'No saved stickers yet'
-                    : 'No stickers matched your filter'}
-                </p>
-                <p className="text-sm text-[#8B8F8E] mt-1">
-                  {selectedCategory === 'saved'
-                    ? 'Tap the heart icon on any sticker to save it to your wishlist.'
-                    : 'Try clearing your search or switching back to All Stickers.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory('all');
-                    setSelectedFinish('all');
-                    setSearchQuery('');
-                  }}
-                  className="mt-4 px-5 py-2.5 bg-[#FF0E1A] hover:bg-[#B50B16] text-white text-xs font-bold rounded-full cursor-pointer transition-colors"
-                >
-                  Reset Filters
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 mt-8">
-                {filteredProducts.map((product) => (
-                  <ProductCard
-                    key={product._id}
-                    product={product}
-                    cartQuantity={getProductCartQuantity(product._id)}
-                    onAdd={() => addToCart(product, 1)}
-                    onUpdateQuantity={updateQuantity}
-                    onSelect={() => handleOpenProduct(product)}
-                    isFavorite={favorites.includes(favoriteKey(product))}
-                    onToggleFavorite={() =>
-                      handleToggleFavorite(favoriteKey(product))
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </main>
+                    Reset Filters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+                  {filteredProducts.map((product) => (
+                    <ProductCard
+                      key={product._id}
+                      product={product}
+                      onAddToCart={handleAddToCart}
+                      onSelectProduct={handleSelectProduct}
+                      cartQuantity={
+                        cart.find((item) => item._id === product._id)?.quantity || 0
+                      }
+                      onUpdateQuantity={handleUpdateQuantity}
+                      isFavorite={favorites.includes(favoriteKey(product))}
+                      onToggleFavorite={() => handleToggleFavorite(favoriteKey(product))}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
 
-          <Surfaces />
-          <QualitySpecs />
-          <AboutUs />
-          <Faq />
-        </>
-      )}
+            <BundleBanner />
+            <AboutUs />
+            <Faq />
+          </>
+        )}
+      </main>
 
-      <Footer
-        onSelectCategory={handleSelectCategory}
-        onNavigateToSection={handleNavigateToSection}
-      />
+      <Footer />
 
-      {pricing.totalItems > 0 && !isCartOpen && (
-        <div className="fixed bottom-4 inset-x-4 sm:hidden z-40">
-          <button
-            type="button"
-            onClick={() => setIsCartOpen(true)}
-            className="w-full bg-[#FF0E1A] hover:bg-[#B50B16] text-white rounded-2xl p-4 shadow-2xl shadow-black/80 border border-[#FFFACD]/20 flex items-center justify-between transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#B50B16] flex items-center justify-center font-black text-sm">
-                {pricing.totalItems}
+      {cartCount > 0 && !isCartOpen && !selectedProduct && (
+        <div className="fixed inset-x-0 bottom-4 z-30 mx-auto max-w-xl px-4">
+          <div className="flex items-center justify-between gap-3 border border-[#FF0E1A]/50 bg-[#1A1F22] px-4 py-3 text-white shadow-2xl">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-bold">
+                <Sparkles size={13} className="shrink-0 text-[#FFFACD]" />
+                <span className="truncate">
+                  {remainingForPack === 0
+                    ? `${packCount} × 12-Sticker Pack Unlocked (₹199/pack)!`
+                    : `${remainingForPack}/12 in pack · Add ${12 - remainingForPack} more for ₹199 deal`}
+                </span>
               </div>
-              <div className="text-left">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#FFFACD] flex items-center gap-1">
-                  {pricing.packs > 0 ? (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-[#FFFACD]" />
-                      Studio Pack Active!
-                    </>
-                  ) : (
-                    `${pricing.stickersNeededForNextPack} more for ₹199 pack`
-                  )}
-                </p>
-                <p className="text-sm font-black text-white">
-                  View Sticker Bag • ₹{pricing.finalPayable}
-                </p>
-              </div>
+              <p className="mt-0.5 text-[11px] text-[#8B8F8E]">
+                {cartCount} sticker{cartCount > 1 ? 's' : ''} in bag · Subtotal ₹{currentSubtotal}
+              </p>
             </div>
-            <span className="bg-white text-[#0A1518] px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5">
-              <ShoppingBag className="w-3.5 h-3.5" />
-              Checkout
-            </span>
-          </button>
+
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 bg-[#FF0E1A] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#B50B16]"
+            >
+              <ShoppingBag size={13} />
+              <span>View Bag</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -655,36 +730,21 @@ export default function App() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}
-        pricing={pricing}
-        onUpdateQuantity={updateQuantity}
-        onRemove={removeFromCart}
-        onClear={clearCart}
-        onCompletePack={completeStudioPack}
-        whatsappNumber={WHATSAPP_NUMBER}
-        apiBase={API_BASE}
-        user={authUser}
+        onUpdateQuantity={handleUpdateQuantity}
+        onRemove={handleRemoveFromCart}
+        onClearCart={() => setCart([])}
+        onQuickCompletePack={handleQuickCompletePack}
+        onProceedToCheckout={handleProceedToCheckout}
       />
 
-      {isAuthModalOpen && (
-        <Suspense fallback={null}>
-          <AuthModal
-            isOpen={isAuthModalOpen}
-            onClose={() => setIsAuthModalOpen(false)}
-            user={authUser}
-            apiBase={API_BASE}
-          />
-        </Suspense>
-      )}
-
-      {favoriteNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1A1F22] border border-[#FF0E1A]/50 text-[#FFFACD] px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl"
-        >
-          {favoriteNotice}
-        </div>
-      )}
+      <Suspense fallback={null}>
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          user={authUser}
+          favoritesCount={favorites.length}
+          onClose={() => setIsAuthModalOpen(false)}
+        />
+      </Suspense>
     </div>
   );
 }
