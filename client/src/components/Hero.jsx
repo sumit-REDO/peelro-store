@@ -49,7 +49,7 @@ export default function Hero({
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-24"
           style={{
-            background: 'radial-gradient(circle at 35% top, rgba(255,14,26,0.22), transparent 58%)',
+            background: 'radial-gradient(circle at 35% top, rgba(13,47,54,0.7), transparent 58%)',
           }}
         />
 
@@ -73,7 +73,7 @@ export default function Hero({
               <button
                 type="button"
                 onClick={scrollToCatalog}
-                className="inline-flex min-h-11 items-center gap-2 bg-[#FF0E1A] px-6 py-3 text-[10px] font-semibold uppercase tracking-widest text-white transition-colors hover:bg-[#B50B16]"
+                className="inline-flex min-h-11 items-center gap-2 bg-[#FF0E1A] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B50B16]"
               >
                 Shop stickers (₹18 each)
                 <ArrowRight size={15} />
@@ -82,7 +82,7 @@ export default function Hero({
               <button
                 type="button"
                 onClick={scrollToBundles}
-                className="inline-flex min-h-11 items-center border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-[10px] font-semibold uppercase tracking-widest text-white transition-colors hover:border-[#FFFACD]"
+                className="inline-flex min-h-11 items-center border border-[#FFFACD]/50 bg-[#0D2F36] px-4 py-3 text-sm font-semibold text-[#FFFACD] transition-colors hover:border-[#FFFACD]"
               >
                 12-Sticker pack for <span className="ml-1 font-bold text-[#FFFACD]">₹199</span>
               </button>
@@ -92,7 +92,7 @@ export default function Hero({
               {trustItems.map((item) => (
                 <div
                   key={item}
-                  className="flex items-center gap-2 border border-[#1F4A52] bg-[#1A1F22] px-2.5 py-2 text-[10px] font-medium uppercase tracking-wider text-[#8B8F8E]"
+                  className="flex items-center gap-2 border border-[#1F4A52] bg-[#1A1F22] px-2.5 py-2 text-xs font-medium text-[#8B8F8E]"
                 >
                   <Check size={14} className="text-[#A38C5A]" />
                   <span>{item}</span>
@@ -106,7 +106,7 @@ export default function Hero({
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(circle at center, rgba(255,14,26,0.18), rgba(13,47,54,0.5) 55%, transparent 75%)',
+                  'radial-gradient(circle at center, rgba(13,47,54,0.85), rgba(13,47,54,0.35) 55%, transparent 75%)',
               }}
             />
 
@@ -127,7 +127,7 @@ export default function Hero({
                       }
                     }}
                     aria-label={`View ${sticker.title || 'featured sticker'}`}
-                    className={`absolute z-10 aspect-square w-28 border-2 border-white bg-white p-2 shadow-xl transition-transform duration-200 hover:z-20 hover:scale-110 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-[#FF0E1A] sm:w-36 ${positions[index]} ${rotations[index]}`}
+                    className={`absolute z-10 aspect-square w-28 border-2 border-white bg-white p-2 shadow-xl transition-transform duration-200 hover:z-20 hover:scale-110 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-[#FFFACD] sm:w-36 ${positions[index]} ${rotations[index]}`}
                   >
                     <img
                       src={sticker.imageUrl || '/stickers/calendar-wtf.png'}
@@ -152,7 +152,7 @@ export default function Hero({
                 ZERO RESIDUE
               </div>
 
-              <div className="absolute right-0 top-10 z-20 border border-[#1F4A52] bg-[#FF0E1A] px-2.5 py-2 text-[9px] font-semibold uppercase tracking-widest text-white shadow-lg sm:right-1">
+              <div className="absolute right-0 top-10 z-20 border border-[#FFFACD]/50 bg-[#0D2F36] px-2.5 py-2 text-xs font-semibold text-[#FFFACD] shadow-lg sm:right-1">
                 ₹18 / STICKER
               </div>
             </div>
@@ -160,9 +160,9 @@ export default function Hero({
         </div>
       </section>
 
-      <div className="border-y border-[#1F4A52] bg-[#FF0E1A] text-white">
+      <div className="border-y border-[#1F4A52] bg-[#0D2F36] text-[#FFFACD]">
         <div className="overflow-hidden whitespace-nowrap py-2.5">
-          <div className="animate-ticker items-center gap-6 px-6 text-[10px] font-medium uppercase tracking-widest">
+          <div className="animate-ticker items-center gap-6 px-6 text-xs font-medium">
             {[...tickerItems, ...tickerItems].map((item, index) => (
               <span key={`${item}-${index}`} className="inline-flex items-center gap-6">
                 <span>{item}</span>

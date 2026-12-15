@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ShoppingBag, Sparkles } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUpDown, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -25,6 +25,7 @@ const API_BASE = import.meta.env.VITE_API_URL || 'https://peelro-store.onrender.
 const AuthModal = lazy(() => import('./components/AuthModal'));
 const CART_STORAGE_KEY = 'peelro_cart_v1';
 const FAVORITES_STORAGE_KEY = 'peelro_favorites_v1';
+const RECENTLY_VIEWED_STORAGE_KEY = 'peelro_recently_viewed_v1';
 
 function loadFavorites() {
   try {
@@ -98,6 +99,41 @@ const FINISHES = [
   { id: 'gloss', label: 'Gloss' },
 ];
 
+const SORT_OPTIONS = [
+  { id: 'featured', label: 'Featured' },
+  { id: 'newest', label: 'Newest Drops' },
+  { id: 'title-asc', label: 'Name A–Z' },
+  { id: 'finish-matte', label: 'Matte First' },
+  { id: 'finish-gloss', label: 'Gloss First' },
+];
+
+const FEATURED_IMAGE_ORDER = [
+  '/stickers/breaking-news.png',
+  '/stickers/bad-idea.png',
+  '/stickers/calendar-wtf.png',
+  '/stickers/do-not-quit.png',
+];
+
+const POPULAR_PICK_IMAGE_ORDER = [
+  '/stickers/breaking-news.png',
+  '/stickers/bad-idea.png',
+  '/stickers/calendar-wtf.png',
+  '/stickers/bubble-cat-black.png',
+];
+
+function loadRecentlyViewed() {
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY) || '[]'
+    );
+    return Array.isArray(stored)
+      ? [...new Set(stored.filter((id) => typeof id === 'string' && id.trim()))].slice(0, 4)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 function getCatalogFilterFromUrl(parameter, options) {
   const value = new URLSearchParams(window.location.search).get(parameter);
   return options.some((option) => option.id === value) ? value : 'all';
@@ -119,8 +155,10 @@ export default function App() {
   const [selectedFinish, setSelectedFinish] = useState(() =>
     getCatalogFilterFromUrl('finish', FINISHES)
   );
+  const [sortBy, setSortBy] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState(loadRecentlyViewed);
   const pendingScrollSectionRef = useRef(null);
   const favoritesSyncQueueRef = useRef(Promise.resolve());
 
@@ -128,6 +166,13 @@ export default function App() {
     favoritesRef.current = nextFavorites;
     setFavorites(nextFavorites);
   };
+
+  const rememberRecentlyViewed = useCallback((productId) => {
+    setRecentlyViewedIds((previous) => [
+      productId,
+      ...previous.filter((id) => id !== productId),
+    ].slice(0, 4));
+  }, []);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/health`, { cache: 'no-store' }).catch((error) => {
@@ -194,6 +239,17 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        RECENTLY_VIEWED_STORAGE_KEY,
+        JSON.stringify(recentlyViewedIds)
+      );
+    } catch (error) {
+      console.error('Failed to save recently viewed stickers:', error);
+    }
+  }, [recentlyViewedIds]);
 
   const handleToggleFavorite = async (productKey) => {
     const previousFavorites = favoritesRef.current;
@@ -301,7 +357,10 @@ export default function App() {
       if (hash.startsWith('#product-')) {
         const productId = hash.replace('#product-', '');
         const match = products.find((item) => item._id === productId);
-        if (match) setSelectedProduct(match);
+        if (match) {
+          setSelectedProduct(match);
+          rememberRecentlyViewed(match._id);
+        }
       } else {
         setSelectedProduct(null);
       }
@@ -314,10 +373,11 @@ export default function App() {
       window.removeEventListener('hashchange', syncProductFromHash);
       window.removeEventListener('popstate', syncProductFromHash);
     };
-  }, [products]);
+  }, [products, rememberRecentlyViewed]);
 
   const handleSelectProduct = (product) => {
     setSelectedProduct(product);
+    rememberRecentlyViewed(product._id);
     window.location.hash = `product-${product._id}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -338,6 +398,13 @@ export default function App() {
       return;
     }
     pendingScrollSectionRef.current = sectionId;
+  };
+
+  const handleResetFilters = () => {
+    setSelectedCategory('all');
+    setSelectedFinish('all');
+    setSortBy('featured');
+    setSearchQuery('');
   };
 
   const getCategoryCount = (catId) => {
@@ -365,6 +432,56 @@ export default function App() {
 
     return matchesCategory && matchesFinish && matchesSearch;
   });
+
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortBy === 'newest') {
+      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      const aIsNew = a._id?.startsWith('new-') ? 1 : 0;
+      const bIsNew = b._id?.startsWith('new-') ? 1 : 0;
+      return bTime - aTime || bIsNew - aIsNew;
+    }
+    if (sortBy === 'featured') {
+      const aRank = FEATURED_IMAGE_ORDER.indexOf(a.imageUrl);
+      const bRank = FEATURED_IMAGE_ORDER.indexOf(b.imageUrl);
+      return (aRank < 0 ? Number.MAX_SAFE_INTEGER : aRank) -
+        (bRank < 0 ? Number.MAX_SAFE_INTEGER : bRank);
+    }
+    if (sortBy === 'title-asc') {
+      return (a.title || '').localeCompare(b.title || '');
+    }
+    if (sortBy === 'finish-matte') {
+      const aScore = (a.finish || 'matte') === 'matte' ? 0 : 1;
+      const bScore = (b.finish || 'matte') === 'matte' ? 0 : 1;
+      return aScore - bScore;
+    }
+    if (sortBy === 'finish-gloss') {
+      const aScore = (a.finish || 'matte') === 'gloss' ? 0 : 1;
+      const bScore = (b.finish || 'matte') === 'gloss' ? 0 : 1;
+      return aScore - bScore;
+    }
+    return 0;
+  });
+
+  const hasActiveFilters =
+    selectedCategory !== 'all' ||
+    selectedFinish !== 'all' ||
+    sortBy !== 'featured' ||
+    searchQuery.trim() !== '';
+
+  const recommendedProducts = products
+    .filter((product) => product.inStock !== false)
+    .sort((a, b) => {
+      const aRank = POPULAR_PICK_IMAGE_ORDER.indexOf(a.imageUrl);
+      const bRank = POPULAR_PICK_IMAGE_ORDER.indexOf(b.imageUrl);
+      return (aRank < 0 ? Number.MAX_SAFE_INTEGER : aRank) -
+        (bRank < 0 ? Number.MAX_SAFE_INTEGER : bRank);
+    })
+    .slice(0, 4);
+
+  const recentlyViewedProducts = recentlyViewedIds
+    .map((id) => products.find((product) => product._id === id))
+    .filter((product) => product && product.inStock !== false);
 
   const handleAddToCart = (product, qty = 1) => {
     if (!product || product.inStock === false) return;
@@ -586,10 +703,57 @@ export default function App() {
             <QualitySpecs />
             <Surfaces />
 
+            {recentlyViewedProducts.length > 0 && (
+              <section
+                aria-labelledby="recently-viewed-heading"
+                className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8"
+              >
+                <div className="mb-4 flex items-end justify-between gap-4">
+                  <div>
+                    <h2
+                      id="recently-viewed-heading"
+                      className="font-serif text-xl font-bold text-white"
+                    >
+                      Recently viewed
+                    </h2>
+                    <p className="mt-1 text-sm text-[#8B8F8E]">
+                      Pick up where you left off.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRecentlyViewedIds([])}
+                    className="text-xs font-semibold text-[#FFFACD] underline underline-offset-4 hover:text-white"
+                  >
+                    Clear history
+                  </button>
+                </div>
+                <div className="scrollbar-none flex gap-3 overflow-x-auto pb-2">
+                  {recentlyViewedProducts.map((product) => (
+                    <div className="w-56 shrink-0" key={product._id}>
+                      <ProductCard
+                        product={product}
+                        onAddToCart={handleAddToCart}
+                        onSelectProduct={handleSelectProduct}
+                        cartQuantity={
+                          cart.find((item) => item._id === product._id)?.quantity || 0
+                        }
+                        onUpdateQuantity={handleUpdateQuantity}
+                        isFavorite={favorites.includes(favoriteKey(product))}
+                        onToggleFavorite={() =>
+                          handleToggleFavorite(favoriteKey(product))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section id="catalog" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
               <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
-                  <div className="mb-1 font-mono text-xs uppercase tracking-widest text-[#8B8F8E]">
+                  <div className="mb-1 font-mono text-xs uppercase tracking-widest text-[#FFFACD]">
                     Sticker Collection
                   </div>
                   <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">
@@ -597,80 +761,196 @@ export default function App() {
                   </h2>
                 </div>
                 <div className="text-xs text-[#8B8F8E]">
-                  Showing {filteredProducts.length} of {products.length} designs
+                  Showing {sortedProducts.length} of {products.length} designs
                 </div>
               </div>
 
-              <div className="mb-8 flex flex-col justify-between gap-3 border-b border-[#1F4A52] pb-4 lg:flex-row lg:items-center">
-                <div className="scrollbar-none flex items-center gap-2 overflow-x-auto">
+              <div className="mb-5 space-y-3 border-b border-[#1F4A52] pb-4">
+                {/* Row 1: Full-width Categories (nothing gets cut off) */}
+                <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-1">
                   {CATEGORIES.map((cat) => (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`min-h-11 border-b-2 px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={`min-h-11 shrink-0 border-b-2 px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
                         selectedCategory === cat.id
                           ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
-                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#B50B16] hover:text-white'
+                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#FFFACD]/50 hover:text-white'
                       }`}
                     >
                       <span>{cat.label}</span>
-                      <span className="ml-1.5 font-mono text-[10px] opacity-75">
+                      <span className="ml-1.5 font-mono text-[10px] opacity-80">
                         ({getCategoryCount(cat.id)})
                       </span>
                     </button>
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5 self-start lg:self-auto">
-                  <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8B8F8E]">
-                    Finish:
-                  </span>
-                  {FINISHES.map((fin) => (
-                    <button
-                      key={fin.id}
-                      type="button"
-                      onClick={() => setSelectedFinish(fin.id)}
-                      className={`min-h-11 border px-3 py-2 text-xs font-semibold transition-colors ${
-                        selectedFinish === fin.id
-                          ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
-                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#B50B16] hover:text-white'
-                      }`}
+                {/* Row 2: Finish on the left, Sort cleanly aligned on the right */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8B8F8E]">
+                      Finish:
+                    </span>
+                    {FINISHES.map((fin) => (
+                      <button
+                        key={fin.id}
+                        type="button"
+                        onClick={() => setSelectedFinish(fin.id)}
+                        className={`min-h-10 border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          selectedFinish === fin.id
+                            ? 'border-[#FFFACD]/60 bg-[#0D2F36] text-[#FFFACD]'
+                            : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#FFFACD]/40 hover:text-white'
+                        }`}
+                      >
+                        {fin.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative flex items-center">
+                    <label htmlFor="catalog-sort" className="sr-only">
+                      Sort stickers
+                    </label>
+                    <ArrowUpDown
+                      size={13}
+                      className="pointer-events-none absolute left-3 text-[#FFFACD]"
+                    />
+                    <select
+                      id="catalog-sort"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="min-h-10 cursor-pointer border border-[#1F4A52] bg-[#1A1F22] py-1.5 pr-3 pl-8 text-xs font-semibold text-white transition-colors hover:border-[#FFFACD]/50 focus:border-[#FFFACD] focus:outline-none"
                     >
-                      {fin.label}
-                    </button>
-                  ))}
+                      {SORT_OPTIONS.map((option) => (
+                        <option key={option.id} value={option.id} className="bg-[#1A1F22] text-white">
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
+
+              {hasActiveFilters && (
+                <div className="mb-6 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#8B8F8E]">
+                    Active:
+                  </span>
+                  {selectedCategory !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory('all')}
+                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                    >
+                      <span>{CATEGORIES.find((c) => c.id === selectedCategory)?.label}</span>
+                      <X size={12} />
+                    </button>
+                  )}
+                  {selectedFinish !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFinish('all')}
+                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                    >
+                      <span>{FINISHES.find((f) => f.id === selectedFinish)?.label}</span>
+                      <X size={12} />
+                    </button>
+                  )}
+                  {sortBy !== 'featured' && (
+                    <button
+                      type="button"
+                      onClick={() => setSortBy('featured')}
+                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                    >
+                      <span>{SORT_OPTIONS.find((s) => s.id === sortBy)?.label}</span>
+                      <X size={12} />
+                    </button>
+                  )}
+                  {searchQuery.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                    >
+                      <span>Search: &ldquo;{searchQuery.trim()}&rdquo;</span>
+                      <X size={12} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="ml-1 text-xs font-semibold text-[#FFFACD] underline underline-offset-4 hover:text-white"
+                  >
+                    Clear all
+                  </button>
+                </div>
+              )}
 
               {loading ? (
                 <div className="py-24 text-center">
                   <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-2 border-[#FF0E1A] border-t-transparent" />
                   <p className="text-sm text-[#8B8F8E]">Loading studio collection...</p>
                 </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="border-y border-[#1F4A52] bg-[#1A1F22] p-8 py-24 text-center">
-                  <p className="mb-2 font-serif text-lg font-bold text-white">
-                    No stickers found
-                  </p>
-                  <p className="mx-auto mb-4 max-w-sm text-sm text-[#8B8F8E]">
-                    Try another category or finish filter.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory('all');
-                      setSelectedFinish('all');
-                      setSearchQuery('');
-                    }}
-                    className="min-h-11 bg-[#FF0E1A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B50B16]"
-                  >
-                    Reset Filters
-                  </button>
+              ) : sortedProducts.length === 0 ? (
+                <div className="space-y-8">
+                  <div className="border-y border-[#1F4A52] bg-[#1A1F22] p-8 py-14 text-center">
+                    <p className="mb-2 font-serif text-lg font-bold text-white">
+                      {selectedCategory === 'saved'
+                        ? 'Your wishlist is empty'
+                        : 'No stickers matched your filter'}
+                    </p>
+                    <p className="mx-auto mb-5 max-w-sm text-sm text-[#8B8F8E]">
+                      {selectedCategory === 'saved'
+                        ? 'Tap the heart icon on any sticker to save your favorites for later.'
+                        : 'Try clearing a filter or explore our most popular stickers below.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="min-h-11 bg-[#FF0E1A] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B50B16]"
+                    >
+                      View All {products.length} Stickers
+                    </button>
+                  </div>
+
+                  {recommendedProducts.length > 0 && (
+                    <div>
+                      <div className="mb-4 flex items-center justify-between">
+                        <h3 className="font-serif text-lg font-bold text-white">
+                          Popular Picks to Try
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={handleResetFilters}
+                          className="text-xs font-semibold text-[#FFFACD] hover:text-white"
+                        >
+                          See full catalog →
+                        </button>
+                      </div>
+                      <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-6 md:grid-cols-4">
+                        {recommendedProducts.map((product) => (
+                          <ProductCard
+                            key={product._id}
+                            product={product}
+                            onAddToCart={handleAddToCart}
+                            onSelectProduct={handleSelectProduct}
+                            cartQuantity={
+                              cart.find((item) => item._id === product._id)?.quantity || 0
+                            }
+                            onUpdateQuantity={handleUpdateQuantity}
+                            isFavorite={favorites.includes(favoriteKey(product))}
+                            onToggleFavorite={() => handleToggleFavorite(favoriteKey(product))}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-                  {filteredProducts.map((product) => (
+                  {sortedProducts.map((product) => (
                     <ProductCard
                       key={product._id}
                       product={product}

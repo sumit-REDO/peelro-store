@@ -58,7 +58,7 @@ export default function QualitySpecs() {
             >
               <div>
                 <div className="mb-4 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center border border-[#1F4A52] bg-[#0A1518] transition-colors group-hover:border-[#B50B16]">
+                  <div className="flex h-10 w-10 items-center justify-center border border-[#1F4A52] bg-[#0A1518] transition-colors group-hover:border-[#FFFACD]/60">
                     {item.icon}
                   </div>
                   <span className="font-mono text-xs font-bold text-[#8B8F8E] group-hover:text-[#FFFACD]">
@@ -66,13 +66,13 @@ export default function QualitySpecs() {
                   </span>
                 </div>
 
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                <span className="text-xs font-medium text-[#8B8F8E]">
                   {item.tag}
                 </span>
                 <h3 className="mt-1 mb-1.5 font-serif text-base font-bold text-white">
                   {item.title}
                 </h3>
-                <p className="text-xs leading-relaxed text-[#8B8F8E]">{item.desc}</p>
+                <p className="text-sm leading-relaxed text-[#8B8F8E]">{item.desc}</p>
               </div>
             </div>
           ))}

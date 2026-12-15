@@ -104,15 +104,15 @@ export default function Surfaces() {
             return (
               <article
                 key={id}
-                className={`group flex flex-col justify-between overflow-hidden border transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(255,14,26,0.12)] ${
-                  isSelected ? 'border-[#FF0E1A] bg-[#1A1F22] ring-1 ring-[#FF0E1A]' : 'border-[#1F4A52] bg-[#1A1F22]'
+                className={`group flex flex-col justify-between overflow-hidden border transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(13,47,54,0.35)] ${
+                  isSelected ? 'border-[#FFFACD]/60 bg-[#1A1F22] ring-1 ring-[#FFFACD]/30' : 'border-[#1F4A52] bg-[#1A1F22]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setActiveId(id)}
                   aria-pressed={isSelected}
-                  className="flex flex-1 flex-col justify-between text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
+                  className="flex flex-1 flex-col justify-between text-left focus-visible:outline-2 focus-visible:outline-[#FFFACD]"
                 >
                   <div className="w-full">
                     <div className="relative aspect-4/3 overflow-hidden bg-[#0A1518]">
@@ -129,7 +129,7 @@ export default function Surfaces() {
                         <span className="bg-[#0A1518] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                           {id}
                         </span>
-                        <span className="border border-[#1F4A52] bg-[#0A1518]/95 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FFFACD]">
+                        <span className="border border-[#1F4A52] bg-[#0A1518]/95 px-2 py-1 text-xs font-semibold capitalize text-[#FFFACD]">
                           {badge}
                         </span>
                       </div>
@@ -137,16 +137,16 @@ export default function Surfaces() {
 
                     <div className="p-4">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#0A1518] text-[#FFFACD] group-hover:bg-[#B50B16] group-hover:text-white">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#0A1518] text-[#FFFACD] group-hover:bg-[#0D2F36]">
                           <Icon size={15} />
                         </div>
                         <h3 className="font-serif text-sm font-bold text-white">{title}</h3>
                       </div>
 
-                      <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-[#8B8F8E]">
+                      <p className="mt-2 text-xs capitalize text-[#8B8F8E]">
                         {material}
                       </p>
-                      <p className="mt-2 text-xs leading-5 text-[#8B8F8E]">{description}</p>
+                      <p className="mt-2 text-sm leading-5 text-[#8B8F8E]">{description}</p>
                     </div>
                   </div>
 
@@ -187,12 +187,12 @@ export default function Surfaces() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-6">
             {applicationSteps.map((item) => (
               <div key={item.step} className="border border-[#1F4A52] bg-[#0A1518] p-3">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#FFFACD]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FFFACD]">
                   <CheckCircle2 size={12} className="text-[#A38C5A]" />
                   <span>{item.step}</span>
                 </div>
                 <div className="mt-1 text-xs font-bold text-white">{item.title}</div>
-                <p className="mt-1 text-[11px] leading-4 text-[#8B8F8E]">{item.detail}</p>
+                <p className="mt-1 text-xs leading-5 text-[#8B8F8E]">{item.detail}</p>
               </div>
             ))}
           </div>

@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { INDIVIDUAL_PRICE } from '../lib/pricing';
 
+const NEW_STICKER_IMAGES = new Set([
+  '/stickers/bubble-cat-black.png',
+  '/stickers/cat-reading-newspaper.png',
+  '/stickers/breaking-code.png',
+  '/stickers/sql-injection.png',
+]);
+
 export default function ProductCard({
   product,
   onAddToCart,
@@ -14,6 +21,8 @@ export default function ProductCard({
   const [justAdded, setJustAdded] = useState(false);
   const imageFallback = '/stickers/calendar-wtf.png';
   const imageSource = product.imageUrl || imageFallback;
+  const isNewSticker =
+    product._id?.startsWith('new-') || NEW_STICKER_IMAGES.has(product.imageUrl);
   const productFavoriteKey = product.slug || product.imageUrl || product._id;
   const unitPrice = Number(product.price) > 0 ? Number(product.price) : INDIVIDUAL_PRICE;
 
@@ -25,13 +34,13 @@ export default function ProductCard({
   };
 
   return (
-    <article className="group flex min-w-0 flex-col justify-between border border-[#1F4A52] bg-[#1A1F22] p-3 transition-colors hover:border-[#B50B16] sm:p-4">
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-2 text-[10px]">
+    <article className="group flex min-w-0 flex-col justify-between border border-[#1F4A52]/80 bg-[#1A1F22] p-3 shadow-[inset_0_1px_0_rgba(255,250,205,0.04)] transition-colors hover:border-[#FFFACD]/50 sm:p-4">
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-2 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-mono uppercase tracking-wider text-[#8B8F8E]">
-            {product.category || 'Vinyl'}
+          <span className="truncate text-[#8B8F8E]">
+            {product.category || 'Vinyl'} vinyl
           </span>
-          <span className="shrink-0 border border-[#1F4A52] bg-[#0D2F36] px-1.5 py-0.5 font-semibold uppercase text-[#8B8F8E]">
+          <span className="shrink-0 border border-[#1F4A52] bg-[#0D2F36] px-1.5 py-0.5 font-semibold capitalize text-[#FFFACD]">
             {product.finish || 'matte'}
           </span>
         </div>
@@ -41,7 +50,7 @@ export default function ProductCard({
           aria-label={isFavorite ? `Remove ${product.title} from saved stickers` : `Save ${product.title}`}
           aria-pressed={isFavorite}
           className={`flex h-9 w-9 shrink-0 items-center justify-center border border-[#1F4A52] transition-colors ${
-            isFavorite ? 'text-[#FF0E1A]' : 'text-[#8B8F8E] hover:text-[#FF0E1A]'
+            isFavorite ? 'text-[#FFFACD]' : 'text-[#8B8F8E] hover:border-[#FFFACD]/50 hover:text-[#FFFACD]'
           }`}
         >
           <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
@@ -51,10 +60,15 @@ export default function ProductCard({
       <button
         type="button"
         onClick={() => onSelectProduct?.(product)}
-        className="min-w-0 text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
+        className="min-w-0 text-left focus-visible:outline-2 focus-visible:outline-[#FFFACD]"
         aria-label={`View ${product.title}`}
       >
-        <div className="mb-3 flex aspect-square w-full items-center justify-center overflow-hidden border border-[#1F4A52] bg-[#0A1518] p-3 transition-colors group-hover:bg-[#0D2F36]">
+        <div className="relative mb-3 flex aspect-square w-full items-center justify-center overflow-hidden border border-[#1F4A52] bg-[#0A1518] p-3 transition-colors group-hover:bg-[#0D2F36]">
+          {isNewSticker && (
+            <span className="absolute left-2 top-2 z-10 border border-[#FFFACD]/50 bg-[#0D2F36] px-2 py-1 text-[10px] font-bold text-[#FFFACD]">
+              NEW
+            </span>
+          )}
           <img
             src={imageSource}
             alt={product.title}
@@ -74,14 +88,11 @@ export default function ProductCard({
           <h3 className="truncate font-serif text-xs font-bold text-white sm:text-sm">
             {product.title}
           </h3>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-[#8B8F8E]">
-            Scratch-Proof Vinyl
-          </p>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-base font-extrabold text-white">₹{unitPrice}</span>
-            <span className="text-xs text-[#8B8F8E]">single sticker</span>
+            <span className="text-xs text-[#8B8F8E]">each</span>
           </div>
-          <p className="mt-0.5 text-[10px] text-[#8B8F8E]">12-Sticker Pack for ₹199</p>
+          <p className="mt-1 text-xs text-[#8B8F8E]">12 for ₹199</p>
         </div>
       </button>
 

@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, MapPin, ShoppingBag, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  Truck,
+} from 'lucide-react';
 import {
   calculateCart,
   INDIVIDUAL_PRICE,
@@ -124,6 +134,8 @@ export default function CartDrawer({
     deliveryFee,
     total: finalTotal,
   } = cartSummary;
+  const deliverySavings = totalStickers > 0 && deliveryFee === 0 ? 40 : 0;
+  const totalSavings = packSavings + deliverySavings;
   const amountForFreeDelivery = Math.max(
     0,
     FREE_DELIVERY_THRESHOLD - discountedSubtotal
@@ -317,7 +329,7 @@ export default function CartDrawer({
                     setStep('bag');
                     setFormError('');
                   }}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[#1F4A52] bg-[#0A1518] text-[#8B8F8E] transition-colors hover:border-[#B50B16] hover:text-white"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[#1F4A52] bg-[#0A1518] text-[#8B8F8E] transition-colors hover:border-[#FFFACD]/60 hover:text-white"
                   aria-label="Back to bag"
                 >
                   <ArrowLeft size={16} />
@@ -326,7 +338,7 @@ export default function CartDrawer({
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-widest text-[#8B8F8E]">
                   {step === 'bag'
-                    ? 'PEELRO'
+                    ? 'STEP 1 OF 3 · STICKER BAG'
                     : step === 'address'
                       ? 'STEP 2 OF 3 · SHIPPING'
                       : 'STEP 3 OF 3 · CONFIRMATION'}
@@ -367,24 +379,24 @@ export default function CartDrawer({
                         Add <strong className="text-[#FFFACD]">₹{amountForFreeDelivery}</strong> more for free delivery
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#A38C5A]">
-                        <CheckCircle2 size={14} /> Free delivery unlocked.
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#FFFACD]">
+                        <CheckCircle2 size={14} /> Free delivery unlocked (₹40 saved)
                       </span>
                     )}
                     <span className="text-[#8B8F8E]">{freeDeliveryProgress}%</span>
                   </div>
                   <div className="h-1 w-full overflow-hidden bg-[#1F4A52]">
                     <div
-                      className="h-full bg-[#FF0E1A] transition-all duration-300"
+                      className="h-full bg-[#FFFACD] transition-all duration-300"
                       style={{ width: `${freeDeliveryProgress}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-[10px] text-[#8B8F8E]">
-                    Free delivery over ₹299, based on the discounted subtotal.
+                  <p className="mt-1 text-[11px] text-[#8B8F8E]">
+                    Free delivery over ₹299, based on your discounted subtotal.
                   </p>
                 </div>
 
-                <div className="border-y border-[#1F4A52] bg-[#0A1518] px-3 py-3 text-xs">
+                <div className="border border-[#1F4A52] bg-[#0A1518] px-3 py-3 text-xs">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-bold text-white">★ Studio Offer: 12 Stickers for ₹199</span>
                     <span className="font-semibold text-[#FFFACD]">
@@ -393,13 +405,13 @@ export default function CartDrawer({
                   </div>
                   <div className="mt-2 h-1 w-full overflow-hidden bg-[#1F4A52]">
                     <div
-                      className="h-full bg-[#FF0E1A] transition-all duration-300"
+                      className="h-full bg-[#FFFACD] transition-all duration-300"
                       style={{ width: `${packProgress}%` }}
                     />
                   </div>
                   <p className="mt-2 text-[#8B8F8E]">
                     {totalStickers === 0
-                      ? 'Add any 12 stickers to unlock ₹199.'
+                      ? 'Add any 12 stickers to unlock ₹199 (save ₹17 per pack).'
                       : isExactPackComplete
                         ? `${packCount} pack${packCount === 1 ? '' : 's'} unlocked. Add 12 more for Pack #${packCount + 1}.`
                         : totalStickers > PACK_STICKER_COUNT
@@ -410,7 +422,7 @@ export default function CartDrawer({
                     <button
                       type="button"
                       onClick={onQuickCompletePack}
-                      className="mt-3 min-h-11 w-full border border-[#FF0E1A] bg-[#FF0E1A] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#B50B16]"
+                      className="mt-3 min-h-11 w-full border border-[#FFFACD]/50 bg-[#0D2F36] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#FFFACD] transition-colors hover:border-[#FFFACD] hover:bg-[#14434D]"
                     >
                       Quick Complete Pack (+{12 - remainingStickers} Random Sticker
                       {12 - remainingStickers === 1 ? '' : 's'})
@@ -439,13 +451,13 @@ export default function CartDrawer({
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center justify-between text-[11px] text-[#8B8F8E]">
+                    <div className="flex items-center justify-between text-xs text-[#8B8F8E]">
                       <span>{cart.length} design{cart.length > 1 ? 's' : ''} in bag</span>
                       {onClearCart && (
                         <button
                           type="button"
                           onClick={onClearCart}
-                          className="inline-flex min-h-11 items-center gap-1 text-[#8B8F8E] transition-colors hover:text-[#FFFACD]"
+                          className="inline-flex min-h-10 items-center gap-1 text-[#8B8F8E] transition-colors hover:text-[#FFFACD]"
                         >
                           <Trash2 size={12} />
                           <span>Clear bag</span>
@@ -460,7 +472,7 @@ export default function CartDrawer({
                       return (
                         <div
                           key={item._id}
-                          className="flex items-center gap-3 border-b border-[#1F4A52] bg-[#1A1F22] p-3"
+                          className="flex items-center gap-3 border border-[#1F4A52]/70 bg-[#1A1F22] p-3"
                         >
                           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-[#1F4A52] bg-[#0A1518] p-1">
                             <img
@@ -479,7 +491,7 @@ export default function CartDrawer({
                           </div>
                           <div className="min-w-0 flex-1">
                             <h3 className="truncate font-serif text-xs font-bold text-white">{item.title}</h3>
-                            <p className="mt-0.5 text-[11px] text-[#8B8F8E]">
+                            <p className="mt-0.5 text-xs text-[#8B8F8E]">
                               ₹{unitPrice} each · <span className="font-semibold text-white">₹{unitPrice * item.quantity}</span>
                             </p>
                           </div>
@@ -488,16 +500,16 @@ export default function CartDrawer({
                               <button
                                 type="button"
                                 onClick={() => onUpdateQuantity(item._id, -1)}
-                                className="min-h-11 min-w-11 px-2.5 text-base text-[#8B8F8E] hover:bg-[#1A1F22]"
+                                className="min-h-10 min-w-10 px-2 text-base text-[#8B8F8E] hover:bg-[#1A1F22] hover:text-white"
                                 aria-label={`Decrease ${item.title} quantity`}
                               >
                                 −
                               </button>
-                              <span className="px-1 text-xs font-bold text-white">{item.quantity}</span>
+                              <span className="px-1.5 text-xs font-bold text-white">{item.quantity}</span>
                               <button
                                 type="button"
                                 onClick={() => onUpdateQuantity(item._id, 1)}
-                                className="min-h-11 min-w-11 px-2.5 text-base text-[#8B8F8E] hover:bg-[#1A1F22]"
+                                className="min-h-10 min-w-10 px-2 text-base text-[#8B8F8E] hover:bg-[#1A1F22] hover:text-white"
                                 aria-label={`Increase ${item.title} quantity`}
                               >
                                 +
@@ -506,7 +518,7 @@ export default function CartDrawer({
                             <button
                               type="button"
                               onClick={() => onRemove(item._id)}
-                              className="min-h-11 min-w-11 text-lg text-[#8B8F8E] transition-colors hover:text-[#FFFACD]"
+                              className="min-h-10 min-w-9 text-lg text-[#8B8F8E] transition-colors hover:text-[#FFFACD]"
                               aria-label={`Remove ${item.title}`}
                             >
                               ×
@@ -521,24 +533,58 @@ export default function CartDrawer({
 
               {cart.length > 0 && (
                 <footer className="space-y-3 border-t border-[#1F4A52] bg-[#1A1F22] p-4">
+                  <div className="border border-[#A38C5A]/50 bg-[#0D2F36] px-3 py-2.5 text-sm font-semibold text-[#FFFACD]">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Sparkles size={15} />
+                        You&apos;re saving ₹{totalSavings} on this order
+                      </span>
+                      <span aria-hidden="true">✓</span>
+                    </div>
+                    {totalSavings > 0 && (
+                      <p className="mt-1 text-xs font-normal text-[#8B8F8E]">
+                        {packSavings > 0 && `₹${packSavings} Studio Pack`}
+                        {packSavings > 0 && deliverySavings > 0 && ' + '}
+                        {deliverySavings > 0 && '₹40 free delivery'}
+                      </p>
+                    )}
+                  </div>
+
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between text-[#8B8F8E]">
                       <span>Items subtotal ({totalStickers} stickers)</span>
                       <span>₹{rawSubtotal}</span>
                     </div>
                     {packSavings > 0 && (
-                      <div className="flex justify-between font-medium text-[#A38C5A]">
+                      <div className="flex justify-between font-medium text-[#FFFACD]">
                         <span>Studio pack savings</span>
                         <span>-₹{packSavings}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-[#8B8F8E]">
                       <span>Delivery</span>
-                      <span>{deliveryFee === 0 ? 'FREE' : '₹40'}</span>
+                      <span className={deliveryFee === 0 ? 'font-semibold text-[#FFFACD]' : ''}>
+                        {deliveryFee === 0 ? 'FREE' : '₹40'}
+                      </span>
                     </div>
                     <div className="flex justify-between border-t border-[#1F4A52] pt-2 text-base font-bold text-white">
                       <span>Total to pay</span>
                       <span className="text-[#FFFACD]">₹{finalTotal}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 border-y border-[#1F4A52] py-3 text-xs text-[#8B8F8E] sm:grid-cols-3">
+                    <div className="flex items-center gap-2">
+                      <Truck size={15} className="shrink-0 text-[#FFFACD]" />
+                      <span>24–48h dispatch from Kolkata</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RefreshCw size={15} className="shrink-0 text-[#FFFACD]" />
+                      <span>Free replacement on damaged prints</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck size={15} className="shrink-0 text-[#FFFACD]" />
+                      <span>Order ID saved securely</span>
                     </div>
                   </div>
 
@@ -577,13 +623,13 @@ export default function CartDrawer({
 
                 {orderConfirmation?.backupSaved && (
                   <div className="border border-[#1F4A52] bg-[#0D2F36] p-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[#8B8F8E]">
-                    Order reference
-                  </p>
-                  <p className="mt-1 font-mono text-lg font-bold text-[#FFFACD]">
-                    {orderConfirmation?.orderNumber}
-                  </p>
-                </div>
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#8B8F8E]">
+                      Order reference
+                    </p>
+                    <p className="mt-1 font-mono text-lg font-bold text-[#FFFACD]">
+                      {orderConfirmation?.orderNumber}
+                    </p>
+                  </div>
                 )}
                 {formError && <p role="alert" className="text-sm text-[#FF7A80]">{formError}</p>}
               </div>
@@ -603,7 +649,7 @@ export default function CartDrawer({
                       type="button"
                       onClick={handleRetrySave}
                       disabled={isRetryingSave}
-                      className="min-h-12 w-full border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm font-bold text-white transition-colors hover:border-[#B50B16] disabled:opacity-60"
+                      className="min-h-12 w-full border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm font-bold text-white transition-colors hover:border-[#FFFACD]/60 disabled:opacity-60"
                     >
                       {isRetryingSave ? 'Retrying…' : 'Retry Save'}
                     </button>
@@ -619,7 +665,7 @@ export default function CartDrawer({
                 <button
                   type="button"
                   onClick={handleDoneAndClearBag}
-                  className="min-h-12 w-full border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-[#B50B16]"
+                  className="min-h-12 w-full border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-[#FFFACD]/60"
                 >
                   Done / Clear Bag
                 </button>
@@ -633,15 +679,56 @@ export default function CartDrawer({
               className="flex flex-1 flex-col overflow-hidden"
             >
               <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
+                <div className="border border-[#1F4A52] bg-[#0D2F36] p-4 text-sm">
+                  <h3 className="mb-3 font-semibold text-white">
+                    Order summary · {totalStickers} stickers
+                  </h3>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between gap-3 text-[#8B8F8E]">
+                      <span>Items subtotal</span>
+                      <span>₹{rawSubtotal}</span>
+                    </div>
+                    {packSavings > 0 && (
+                      <div className="flex justify-between gap-3 text-[#FFFACD]">
+                        <span>Studio Pack savings</span>
+                        <span>−₹{packSavings}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3 text-[#8B8F8E]">
+                      <span>Subtotal after savings</span>
+                      <span>₹{discountedSubtotal}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-[#8B8F8E]">
+                      <span>Delivery</span>
+                      <span className={deliveryFee === 0 ? 'text-[#FFFACD]' : ''}>
+                        {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
+                      </span>
+                    </div>
+                    {deliverySavings > 0 && (
+                      <div className="flex justify-between gap-3 text-[#FFFACD]">
+                        <span>Free delivery savings</span>
+                        <span>−₹{deliverySavings}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3 border-t border-[#1F4A52] pt-2 font-bold text-white">
+                      <span>Total payable</span>
+                      <span className="text-[#FFFACD]">₹{finalTotal}</span>
+                    </div>
+                    <p className="font-medium text-[#FFFACD]">
+                      You&apos;re saving ₹{totalSavings} on this order
+                    </p>
+                  </div>
+                </div>
+
                 <div className="flex items-start gap-2.5 border border-[#1F4A52] bg-[#1A1F22] p-3 text-xs text-[#8B8F8E]">
                   <MapPin size={16} className="mt-0.5 shrink-0 text-[#FFFACD]" />
                   <span>
-                    Packed flat in rigid board mailers from Barrackpore. Dispatched within 24–48 hours.
+                    Packed flat in rigid board mailers from Barrackpore, Kolkata. Dispatched within 24–48 hours with free replacement on damaged prints.
                   </span>
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-name" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                  <label htmlFor="checkout-name" className="mb-1 block text-xs font-medium text-[#8B8F8E]">
                     Full Name
                   </label>
                   <input
@@ -655,7 +742,7 @@ export default function CartDrawer({
                     value={customer.name}
                     onChange={(e) => handleFieldChange('name', e.target.value)}
                     placeholder="e.g. Sumit Poddar"
-                    className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-xs text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FF0E1A] focus:outline-none"
+                    className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-sm text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FFFACD] focus:outline-none"
                   />
                   {fieldErrors.name && (
                     <p id="checkout-name-error" role="alert" className="mt-1 text-xs text-[#FFFACD]">
@@ -665,7 +752,7 @@ export default function CartDrawer({
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-phone" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                  <label htmlFor="checkout-phone" className="mb-1 block text-xs font-medium text-[#8B8F8E]">
                     WhatsApp / Mobile Number
                   </label>
                   <input
@@ -683,7 +770,7 @@ export default function CartDrawer({
                       handleFieldChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))
                     }
                     placeholder="10-digit mobile number"
-                    className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-xs text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FF0E1A] focus:outline-none"
+                    className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-sm text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FFFACD] focus:outline-none"
                   />
                   {fieldErrors.phone && (
                     <p id="checkout-phone-error" role="alert" className="mt-1 text-xs text-[#FFFACD]">
@@ -693,7 +780,7 @@ export default function CartDrawer({
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-address" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                  <label htmlFor="checkout-address" className="mb-1 block text-xs font-medium text-[#8B8F8E]">
                     Full Delivery Address
                   </label>
                   <textarea
@@ -707,7 +794,7 @@ export default function CartDrawer({
                     value={customer.address}
                     onChange={(e) => handleFieldChange('address', e.target.value)}
                     placeholder="House / Hostel, Street, Landmark"
-                    className="w-full border border-[#1F4A52] bg-[#1A1F22] p-3 text-xs text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FF0E1A] focus:outline-none"
+                    className="w-full border border-[#1F4A52] bg-[#1A1F22] p-3 text-sm text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FFFACD] focus:outline-none"
                   />
                   {fieldErrors.address && (
                     <p id="checkout-address-error" role="alert" className="mt-1 text-xs text-[#FFFACD]">
@@ -718,7 +805,7 @@ export default function CartDrawer({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="checkout-city" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                    <label htmlFor="checkout-city" className="mb-1 block text-xs font-medium text-[#8B8F8E]">
                       City / State
                     </label>
                     <input
@@ -732,7 +819,7 @@ export default function CartDrawer({
                       value={customer.city}
                       onChange={(e) => handleFieldChange('city', e.target.value)}
                       placeholder="Kolkata, WB"
-                      className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-xs text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FF0E1A] focus:outline-none"
+                      className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-sm text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FFFACD] focus:outline-none"
                     />
                     {fieldErrors.city && (
                       <p id="checkout-city-error" role="alert" className="mt-1 text-xs text-[#FFFACD]">
@@ -741,7 +828,7 @@ export default function CartDrawer({
                     )}
                   </div>
                   <div>
-                    <label htmlFor="checkout-pin" className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                    <label htmlFor="checkout-pin" className="mb-1 block text-xs font-medium text-[#8B8F8E]">
                       PIN Code
                     </label>
                     <input
@@ -759,7 +846,7 @@ export default function CartDrawer({
                         handleFieldChange('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))
                       }
                       placeholder="700120"
-                      className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-xs text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FF0E1A] focus:outline-none"
+                      className="min-h-11 w-full border border-[#1F4A52] bg-[#1A1F22] px-3 text-sm text-white placeholder:text-[#8B8F8E]/60 focus:border-[#FFFACD] focus:outline-none"
                     />
                     {fieldErrors.pincode && (
                       <p id="checkout-pin-error" role="alert" className="mt-1 text-xs text-[#FFFACD]">
@@ -775,7 +862,7 @@ export default function CartDrawer({
                   aria-invalid={Boolean(fieldErrors.paymentMethod)}
                   aria-describedby={fieldErrors.paymentMethod ? 'checkout-payment-error' : undefined}
                 >
-                  <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#8B8F8E]">
+                  <span className="mb-1.5 block text-xs font-medium text-[#8B8F8E]">
                     Payment Preference
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -785,8 +872,8 @@ export default function CartDrawer({
                       onClick={() => handleFieldChange('paymentMethod', 'UPI')}
                       className={`min-h-11 border px-3 py-2 text-xs font-semibold transition-colors ${
                         customer.paymentMethod === 'UPI'
-                          ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
-                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#B50B16]'
+                          ? 'border-[#FFFACD]/60 bg-[#0D2F36] text-[#FFFACD]'
+                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#FFFACD]/40 hover:text-white'
                       }`}
                     >
                       UPI / GPay / PhonePe
@@ -797,8 +884,8 @@ export default function CartDrawer({
                       onClick={() => handleFieldChange('paymentMethod', 'COD')}
                       className={`min-h-11 border px-3 py-2 text-xs font-semibold transition-colors ${
                         customer.paymentMethod === 'COD'
-                          ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
-                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#B50B16]'
+                          ? 'border-[#FFFACD]/60 bg-[#0D2F36] text-[#FFFACD]'
+                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#FFFACD]/40 hover:text-white'
                       }`}
                     >
                       Cash on Delivery
@@ -812,7 +899,7 @@ export default function CartDrawer({
                 </div>
 
                 {formError && (
-                  <p role="alert" className="border border-[#FF0E1A]/40 bg-[#FF0E1A]/10 px-3 py-2 text-xs text-[#FFFACD]">
+                  <p role="alert" className="border border-[#A38C5A]/50 bg-[#0D2F36] px-3 py-2 text-sm text-[#FFFACD]">
                     {formError}
                   </p>
                 )}
@@ -833,6 +920,9 @@ export default function CartDrawer({
                     ? 'Saving order…'
                     : `Confirm & Send Order · ₹${finalTotal}`}
                 </button>
+                <p className="text-center text-[10px] text-[#8B8F8E]">
+                  No payment taken now — confirm &amp; pay after WhatsApp verification.
+                </p>
               </footer>
             </form>
           )}
