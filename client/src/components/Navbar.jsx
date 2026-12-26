@@ -87,8 +87,8 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#1F4A52] bg-[#0A1518]/95 backdrop-blur-md text-white">
-      <div className="bg-[#FF0E1A] px-4 py-2 text-center text-[10px] font-medium uppercase tracking-widest text-white">
+    <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-[#FFFFFF]/95 backdrop-blur-md text-[#111827]">
+      <div className="bg-[#FF0E1A] px-4 py-2 text-center text-[10px] font-semibold uppercase tracking-widest text-white">
         WATERPROOF VINYL STICKERS • ₹18 EACH • 12 FOR ₹199 • FREE DELIVERY OVER ₹299
       </div>
 
@@ -98,7 +98,7 @@ export default function Navbar({
           onClick={() => handleNavClick('hero')}
           className="min-h-11 text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
         >
-          <span className="font-serif text-2xl font-black tracking-tighter text-white transition-colors hover:text-[#FFFACD]">
+          <span className="font-serif text-2xl font-black tracking-tighter text-[#111827] transition-colors hover:text-[#B91C1C]">
             PEELRO
           </span>
         </button>
@@ -109,7 +109,7 @@ export default function Navbar({
               key={link.id}
               type="button"
               onClick={() => handleNavClick(link.id)}
-              className="min-h-11 px-2 text-[10px] font-semibold uppercase tracking-widest text-[#8B8F8E] transition-colors hover:text-white"
+              className="min-h-11 px-2 text-[10px] font-semibold uppercase tracking-widest text-[#6B7280] transition-colors hover:text-[#111827]"
             >
               {link.label}
             </button>
@@ -117,8 +117,8 @@ export default function Navbar({
         </nav>
 
         <div ref={searchContainerRef} className="relative hidden max-w-md flex-1 sm:block">
-          <div className="flex min-h-11 items-center gap-2 border border-[#1F4A52] bg-[#1A1F22] px-3 py-1.5 transition-colors focus-within:border-[#FF0E1A]">
-            <Search size={15} className="text-[#8B8F8E]" />
+          <div className="flex min-h-11 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-1.5 transition-colors focus-within:border-[#FF0E1A]">
+            <Search size={15} className="text-[#6B7280]" />
             <input
               ref={searchInputRef}
               type="text"
@@ -130,28 +130,28 @@ export default function Navbar({
               onFocus={() => setIsSearchOpen(true)}
               placeholder="Search stickers"
               aria-label="Search stickers"
-              className="w-full bg-transparent text-xs text-white placeholder:text-[#8B8F8E] focus:outline-none"
+              className="w-full bg-transparent text-xs text-[#111827] placeholder:text-[#6B7280] focus:outline-none"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#8B8F8E] hover:bg-[#0A1518] hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#6B7280] hover:bg-[#FFFFFF] hover:text-[#111827]"
                 aria-label="Clear search"
               >
                 <X size={13} />
               </button>
             ) : (
-              <span className="inline-flex items-center rounded border border-[#1F4A52] bg-[#0A1518] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#8B8F8E]">
+              <span className="inline-flex items-center rounded border border-[#E5E7EB] bg-[#FFFFFF] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#6B7280]">
                 /
               </span>
             )}
           </div>
 
           {isSearchOpen && (
-            <div className="absolute left-0 right-0 top-full z-50 mt-2 border border-[#1F4A52] bg-[#1A1F22] p-4 shadow-[0_20px_60px_rgba(255,14,26,0.16)]">
+            <div className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-lg">
               <div className="mb-3">
-                <span className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-[#8B8F8E]">
+                <span className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-[#6B7280]">
                   Popular searches
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -163,7 +163,7 @@ export default function Navbar({
                         setSearchQuery(tag);
                         setIsSearchOpen(true);
                       }}
-                      className="min-h-9 border border-[#1F4A52] bg-[#0A1518] px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-[#8B8F8E] transition-colors hover:border-[#B50B16]"
+                      className="min-h-9 border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-[#6B7280] transition-colors hover:border-[#D90B16]"
                     >
                       {tag}
                     </button>
@@ -172,14 +172,14 @@ export default function Navbar({
               </div>
 
               {searchQuery.trim() && (
-                <div className="border-t border-[#1F4A52] pt-3">
-                  <div className="mb-2 flex items-center justify-between text-[10px] font-medium uppercase tracking-widest text-[#8B8F8E]">
+                <div className="border-t border-[#E5E7EB] pt-3">
+                  <div className="mb-2 flex items-center justify-between text-[10px] font-medium uppercase tracking-widest text-[#6B7280]">
                     <span>Matching stickers</span>
                     <span>{searchResults.length}</span>
                   </div>
 
                   {searchResults.length === 0 ? (
-                    <p className="py-3 text-center text-xs text-[#8B8F8E]">
+                    <p className="py-3 text-center text-xs text-[#6B7280]">
                       No stickers found for “{searchQuery}”
                     </p>
                   ) : (
@@ -190,14 +190,14 @@ export default function Navbar({
                         return (
                           <div
                             key={item._id}
-                            className="flex items-center justify-between gap-2 rounded-sm border border-transparent p-1 transition-colors hover:border-[#1F4A52] hover:bg-[#0A1518]"
+                            className="flex items-center justify-between gap-2 rounded-sm border border-transparent p-1 transition-colors hover:border-[#E5E7EB] hover:bg-[#FFFFFF]"
                           >
                             <button
                               type="button"
                               onClick={() => handleSelect(item)}
                               className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
                             >
-                              <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#1F4A52] bg-[#0A1518] p-1">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#E5E7EB] bg-[#FFFFFF] p-1">
                                 <img
                                   src={item.imageUrl || imageFallback}
                                   alt={item.title || 'Sticker'}
@@ -213,23 +213,23 @@ export default function Navbar({
                                 />
                               </div>
                               <div className="min-w-0">
-                                <div className="truncate font-serif text-xs font-bold text-white">
+                                <div className="truncate font-serif text-xs font-bold text-[#111827]">
                                   {item.title || 'Sticker'}
                                 </div>
-                                <div className="text-[10px] uppercase tracking-wider text-[#8B8F8E]">
+                                <div className="text-[10px] uppercase tracking-wider text-[#6B7280]">
                                   {item.category || 'Vinyl'}
                                 </div>
                               </div>
                             </button>
 
                             <div className="flex shrink-0 items-center gap-2">
-                              <span className="text-xs font-semibold text-white">₹{unitPrice}</span>
+                              <span className="text-xs font-semibold text-[#111827]">₹{unitPrice}</span>
                               <button
                                 type="button"
                                 onClick={() => {
                                   if (onAddToCart) onAddToCart({ ...item, price: unitPrice });
                                 }}
-                                className="min-h-9 border border-[#FF0E1A] bg-[#FF0E1A] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#B50B16]"
+                                className="min-h-9 rounded-lg border border-[#FF0E1A] bg-[#FF0E1A] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#D90B16]"
                               >
                                 add
                               </button>
@@ -249,7 +249,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((current) => !current)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-[#1F4A52] bg-[#1A1F22] text-white transition-colors hover:border-[#B50B16] sm:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-[#E5E7EB] bg-[#F8F9FA] text-[#111827] transition-colors hover:border-[#D90B16] sm:hidden"
             aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -262,7 +262,7 @@ export default function Navbar({
               setMobileMenuOpen(false);
               onOpenAccount?.();
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 border border-[#1F4A52] bg-[#1A1F22] px-2.5 py-2 text-white transition-colors hover:border-[#B50B16] sm:px-3"
+            className="inline-flex min-h-11 items-center gap-1.5 border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 py-2 text-[#111827] transition-colors hover:border-[#D90B16] sm:px-3"
             aria-label="Sign In / Account"
           >
             <UserRound size={15} />
@@ -274,11 +274,11 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenCart}
-            className="inline-flex min-h-11 items-center gap-2 border border-[#FF0E1A] bg-[#FF0E1A] px-3.5 py-2 text-[10px] font-semibold uppercase tracking-widest text-white transition-colors hover:border-[#B50B16] hover:bg-[#B50B16]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#FF0E1A] bg-[#FF0E1A] px-3.5 py-2 text-[10px] font-semibold uppercase tracking-widest text-white transition-colors hover:border-[#D90B16] hover:bg-[#D90B16]"
           >
             <ShoppingBag size={14} />
             <span>Bag</span>
-            <span className="min-w-5 bg-white px-1.5 py-0.5 text-center text-[10px] font-bold text-[#0A1518]">
+            <span className="min-w-5 rounded-full bg-[#F3F4F6] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#111827]">
               {cartCount}
             </span>
           </button>
@@ -286,23 +286,23 @@ export default function Navbar({
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-[#1F4A52] bg-[#0A1518] px-4 py-4 sm:hidden">
-          <div className="mb-3 flex min-h-11 items-center gap-2 border border-[#1F4A52] bg-[#1A1F22] px-3 py-2">
-            <Search size={15} className="text-[#8B8F8E]" />
+        <div className="border-t border-[#E5E7EB] bg-[#FFFFFF] px-4 py-4 sm:hidden">
+          <div className="mb-3 flex min-h-11 items-center gap-2 border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2">
+            <Search size={15} className="text-[#6B7280]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search stickers"
               aria-label="Search stickers on mobile"
-              className="w-full bg-transparent text-xs text-white placeholder:text-[#8B8F8E] focus:outline-none"
+              className="w-full bg-transparent text-xs text-[#111827] placeholder:text-[#6B7280] focus:outline-none"
               autoFocus
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="flex h-9 w-9 items-center justify-center text-[#8B8F8E]"
+                className="flex h-9 w-9 items-center justify-center text-[#6B7280]"
                 aria-label="Clear mobile search"
               >
                 <X size={14} />
@@ -316,7 +316,7 @@ export default function Navbar({
                 key={tag}
                 type="button"
                 onClick={() => setSearchQuery(tag)}
-                className="min-h-11 border border-[#1F4A52] bg-[#1A1F22] px-3 py-2 text-[10px] font-medium uppercase tracking-wider text-[#8B8F8E]"
+                className="min-h-11 border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2 text-[10px] font-medium uppercase tracking-wider text-[#6B7280]"
               >
                 {tag}
               </button>
@@ -324,9 +324,9 @@ export default function Navbar({
           </div>
 
           {searchQuery.trim() && (
-            <div className="mb-4 border border-[#1F4A52] bg-[#1A1F22] p-2">
+            <div className="mb-4 border border-[#E5E7EB] bg-[#F8F9FA] p-2">
               {searchResults.length === 0 ? (
-                <p className="py-2 text-center text-xs text-[#8B8F8E]">
+                <p className="py-2 text-center text-xs text-[#6B7280]">
                   No stickers found for “{searchQuery}”
                 </p>
               ) : (
@@ -337,7 +337,7 @@ export default function Navbar({
                     return (
                       <div
                         key={item._id}
-                        className="flex items-center justify-between gap-2 p-1 hover:bg-[#0A1518]"
+                        className="flex items-center justify-between gap-2 p-1 hover:bg-[#FFFFFF]"
                       >
                         <button
                           type="button"
@@ -351,13 +351,13 @@ export default function Navbar({
                             height={36}
                             loading="lazy"
                             decoding="async"
-                            className="h-9 w-9 shrink-0 border border-[#1F4A52] bg-[#0A1518] object-contain p-0.5"
+                            className="h-9 w-9 shrink-0 border border-[#E5E7EB] bg-[#FFFFFF] object-contain p-0.5"
                             onError={(event) => {
                               event.currentTarget.onerror = null;
                               event.currentTarget.src = imageFallback;
                             }}
                           />
-                          <span className="truncate font-serif text-xs font-bold text-white">
+                          <span className="truncate font-serif text-xs font-bold text-[#111827]">
                             {item.title}
                           </span>
                         </button>
@@ -366,7 +366,7 @@ export default function Navbar({
                           onClick={() => {
                             if (onAddToCart) onAddToCart({ ...item, price: unitPrice });
                           }}
-                          className="min-h-11 shrink-0 bg-[#FF0E1A] px-3 py-2 text-[10px] font-semibold uppercase text-white hover:bg-[#B50B16]"
+                          className="min-h-11 shrink-0 rounded-lg bg-[#FF0E1A] px-3 py-2 text-[10px] font-semibold uppercase text-white hover:bg-[#D90B16]"
                         >
                           + ₹{unitPrice}
                         </button>
@@ -384,7 +384,7 @@ export default function Navbar({
                 key={link.id}
                 type="button"
                 onClick={() => handleNavClick(link.id)}
-                className="flex min-h-11 items-center justify-between border border-[#1F4A52] bg-[#1A1F22] px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-white"
+                className="flex min-h-11 items-center justify-between border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-[#111827]"
               >
                 <span>{link.label}</span>
                 <ArrowRight size={13} />

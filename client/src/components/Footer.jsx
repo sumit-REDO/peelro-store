@@ -11,26 +11,26 @@ const quickLinks = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-[#1F4A52] bg-[#0A1518] text-[#8B8F8E]">
+    <footer className="border-t border-[#E5E7EB] bg-[#FFFFFF] text-[#6B7280]">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_0.8fr_1fr] lg:px-8">
         <div>
-          <a href="#" className="font-serif text-2xl font-black tracking-tight text-white">
+          <a href="#" className="font-serif text-2xl font-black tracking-tight text-[#111827]">
             PEELRO
           </a>
           <p className="mt-3 max-w-sm text-sm leading-6">
             Handcrafted waterproof vinyl stickers from a small studio in Barrackpore, Kolkata.
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 border border-[#1F4A52] bg-[#1A1F22] px-3 py-2 text-xs text-[#8B8F8E]">
-            <MapPin size={14} className="text-[#FFFACD]" />
+          <div className="mt-4 inline-flex items-center gap-2 border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2 text-xs text-[#6B7280]">
+            <MapPin size={14} className="text-[#B91C1C]" />
             Barrackpore, West Bengal 700120
           </div>
         </div>
 
         <div>
-          <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white">Explore</h2>
+          <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#111827]">Explore</h2>
           <nav className="mt-4 flex flex-col items-start gap-3 text-sm">
             {quickLinks.map((link) => (
-              <a key={link.href} href={link.href} className="transition-colors hover:text-[#FFFACD]">
+              <a key={link.href} href={link.href} className="transition-colors hover:text-[#B91C1C]">
                 {link.label}
               </a>
             ))}
@@ -38,7 +38,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white">Need help?</h2>
+          <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#111827]">Need help?</h2>
           <p className="mt-4 text-sm leading-6">
             Have a question about an order or want to say hi? WhatsApp us directly.
           </p>
@@ -46,7 +46,7 @@ export default function Footer() {
             href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi PEELRO, I have a question about your stickers.')}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-flex min-h-11 items-center gap-2 bg-[#FF0E1A] px-4 text-xs font-bold text-white transition hover:bg-[#B50B16]"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#FF0E1A] px-4 text-xs font-bold text-white transition hover:bg-[#D90B16]"
           >
             <MessageCircle size={16} />
             Chat on WhatsApp
@@ -54,10 +54,10 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-[#1F4A52]">
+      <div className="border-t border-[#E5E7EB]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <CheckCircle size={15} className="text-[#A38C5A]" />
+            <CheckCircle size={15} className="text-[#B91C1C]" />
             Damaged in transit? We will replace it.
           </div>
           <p>© 2026 PEELRO. Made in Barrackpore.</p>

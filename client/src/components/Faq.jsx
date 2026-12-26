@@ -30,11 +30,11 @@ export default function Faq() {
   return (
     <section id="faqs" className="mx-auto max-w-3xl px-4 py-20">
       <div className="mb-10 text-left">
-        <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#FFFACD]">
+        <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#B91C1C]">
           <HelpCircle size={13} />
           <span>HELP & CLARITY</span>
         </div>
-        <h2 className="font-serif text-3xl font-black tracking-tight text-white sm:text-4xl">
+        <h2 className="font-serif text-3xl font-black tracking-tight text-[#111827] sm:text-4xl">
           Common Questions.
         </h2>
       </div>
@@ -48,26 +48,26 @@ export default function Faq() {
               key={faq.q}
               className={`overflow-hidden border transition-colors ${
                 isOpen
-                  ? 'border-[#FF0E1A] bg-[#1A1F22]'
-                  : 'border-[#1F4A52] bg-[#1A1F22] hover:border-[#B50B16]'
+                  ? 'border-[#FF0E1A] bg-[#F8F9FA]'
+                  : 'border-[#E5E7EB] bg-[#F8F9FA] hover:border-[#D90B16]'
               }`}
             >
               <button
                 type="button"
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
                 aria-expanded={isOpen}
-                className="flex min-h-16 w-full items-center justify-between gap-4 p-4 text-left text-sm font-bold text-white sm:p-5"
+                className="flex min-h-16 w-full items-center justify-between gap-4 p-4 text-left text-sm font-bold text-[#111827] sm:p-5"
               >
                 <span>{faq.q}</span>
                 <ChevronDown
                   size={16}
-                  className={`shrink-0 text-[#FFFACD] transition-transform duration-200 ${
+                  className={`shrink-0 text-[#B91C1C] transition-transform duration-200 ${
                     isOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
               {isOpen && (
-                <div className="border-t border-[#1F4A52] px-4 pt-3 pb-4 text-xs leading-relaxed text-[#8B8F8E] sm:px-5 sm:pb-5">
+                <div className="border-t border-[#E5E7EB] px-4 pt-3 pb-4 text-xs leading-relaxed text-[#6B7280] sm:px-5 sm:pb-5">
                   {faq.a}
                 </div>
               )}

@@ -75,24 +75,24 @@ export default function Surfaces() {
   };
 
   return (
-    <section id="surfaces" className="border-b border-[#1F4A52] bg-[#0A1518]">
+    <section id="surfaces" className="border-b border-[#E5E7EB] bg-[#FFFFFF]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#FFFACD]">
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#B91C1C]">
               Field-Tested Surfaces
             </p>
-            <h2 className="mt-2 font-serif text-3xl font-black tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-2 font-serif text-3xl font-black tracking-tight text-[#111827] sm:text-4xl">
               Made for the gear you carry every day.
             </h2>
-            <p className="mt-3 text-sm leading-6 text-[#8B8F8E]">
+            <p className="mt-3 text-sm leading-6 text-[#6B7280]">
               Stick them on, wash them, toss them in your bag. Select any surface below to
               see how our vinyl performs on real materials.
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 self-start border border-[#1F4A52] bg-[#1A1F22] px-3 py-2 text-xs font-semibold text-[#8B8F8E] md:self-auto">
-            <Sparkles size={14} className="text-[#FFFACD]" />
+          <div className="inline-flex items-center gap-2 self-start border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2 text-xs font-semibold text-[#6B7280] md:self-auto">
+            <Sparkles size={14} className="text-[#B91C1C]" />
             <span>Tested on smooth metal, plastic & glass</span>
           </div>
         </div>
@@ -104,18 +104,18 @@ export default function Surfaces() {
             return (
               <article
                 key={id}
-                className={`group flex flex-col justify-between overflow-hidden border transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(13,47,54,0.35)] ${
-                  isSelected ? 'border-[#FFFACD]/60 bg-[#1A1F22] ring-1 ring-[#FFFACD]/30' : 'border-[#1F4A52] bg-[#1A1F22]'
+                className={`group flex flex-col justify-between overflow-hidden border transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(243,244,246,0.35)] ${
+                  isSelected ? 'border-[#FF0E1A]/60 bg-[#F8F9FA] ring-1 ring-[#FF0E1A]/30' : 'border-[#E5E7EB] bg-[#F8F9FA]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setActiveId(id)}
                   aria-pressed={isSelected}
-                  className="flex flex-1 flex-col justify-between text-left focus-visible:outline-2 focus-visible:outline-[#FFFACD]"
+                  className="flex flex-1 flex-col justify-between text-left focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
                 >
                   <div className="w-full">
-                    <div className="relative aspect-4/3 overflow-hidden bg-[#0A1518]">
+                    <div className="relative aspect-4/3 overflow-hidden bg-[#FFFFFF]">
                       <img
                         src={image}
                         alt={title}
@@ -126,10 +126,10 @@ export default function Surfaces() {
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
                       <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
-                        <span className="bg-[#0A1518] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                        <span className="bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#111827]">
                           {id}
                         </span>
-                        <span className="border border-[#1F4A52] bg-[#0A1518]/95 px-2 py-1 text-xs font-semibold capitalize text-[#FFFACD]">
+                        <span className="border border-[#E5E7EB] bg-[#FFFFFF]/95 px-2 py-1 text-xs font-semibold capitalize text-[#B91C1C]">
                           {badge}
                         </span>
                       </div>
@@ -137,22 +137,22 @@ export default function Surfaces() {
 
                     <div className="p-4">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#0A1518] text-[#FFFACD] group-hover:bg-[#0D2F36]">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#FFFFFF] text-[#B91C1C] group-hover:bg-[#F3F4F6]">
                           <Icon size={15} />
                         </div>
-                        <h3 className="font-serif text-sm font-bold text-white">{title}</h3>
+                        <h3 className="font-serif text-sm font-bold text-[#111827]">{title}</h3>
                       </div>
 
-                      <p className="mt-2 text-xs capitalize text-[#8B8F8E]">
+                      <p className="mt-2 text-xs capitalize text-[#6B7280]">
                         {material}
                       </p>
-                      <p className="mt-2 text-sm leading-5 text-[#8B8F8E]">{description}</p>
+                      <p className="mt-2 text-sm leading-5 text-[#6B7280]">{description}</p>
                     </div>
                   </div>
 
-                  <div className="w-full border-t border-[#1F4A52] bg-[#0A1518] px-4 py-3 text-[11px] leading-4 text-white">
-                    <span className="font-bold text-[#FFFACD]">Studio tip: </span>
-                    <span className="text-[#8B8F8E]">{tip}</span>
+                  <div className="w-full border-t border-[#E5E7EB] bg-[#FFFFFF] px-4 py-3 text-[11px] leading-4 text-[#111827]">
+                    <span className="font-bold text-[#B91C1C]">Studio tip: </span>
+                    <span className="text-[#6B7280]">{tip}</span>
                   </div>
                 </button>
               </article>
@@ -160,7 +160,7 @@ export default function Surfaces() {
           })}
         </div>
 
-        <div className="mt-8 grid grid-cols-1 items-center gap-6 border border-[#1F4A52] bg-[#1A1F22] p-5 text-white sm:p-6 lg:grid-cols-12">
+        <div className="mt-8 grid grid-cols-1 items-center gap-6 border border-[#E5E7EB] bg-[#F8F9FA] p-5 text-[#111827] sm:p-6 lg:grid-cols-12">
           <div className="flex items-center gap-4 lg:col-span-4">
             <img
               src="/surfaces/sticker-hand.jpg"
@@ -169,16 +169,16 @@ export default function Surfaces() {
               height={80}
               loading="lazy"
               decoding="async"
-              className="h-20 w-20 shrink-0 border border-[#1F4A52] object-cover"
+              className="h-20 w-20 shrink-0 border border-[#E5E7EB] object-cover"
             />
             <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#FFFACD]">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#B91C1C]">
                 3-Step Application
               </span>
-              <h3 className="mt-1 font-serif text-lg font-bold text-white">
+              <h3 className="mt-1 font-serif text-lg font-bold text-[#111827]">
                 How to get a bubble-free stick.
               </h3>
-              <p className="mt-1 text-xs text-[#8B8F8E]">
+              <p className="mt-1 text-xs text-[#6B7280]">
                 Works on any smooth, non-textured surface.
               </p>
             </div>
@@ -186,13 +186,13 @@ export default function Surfaces() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-6">
             {applicationSteps.map((item) => (
-              <div key={item.step} className="border border-[#1F4A52] bg-[#0A1518] p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FFFACD]">
-                  <CheckCircle2 size={12} className="text-[#A38C5A]" />
+              <div key={item.step} className="border border-[#E5E7EB] bg-[#FFFFFF] p-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
+                  <CheckCircle2 size={12} className="text-[#B91C1C]" />
                   <span>{item.step}</span>
                 </div>
-                <div className="mt-1 text-xs font-bold text-white">{item.title}</div>
-                <p className="mt-1 text-xs leading-5 text-[#8B8F8E]">{item.detail}</p>
+                <div className="mt-1 text-xs font-bold text-[#111827]">{item.title}</div>
+                <p className="mt-1 text-xs leading-5 text-[#6B7280]">{item.detail}</p>
               </div>
             ))}
           </div>
@@ -201,7 +201,7 @@ export default function Surfaces() {
             <button
               type="button"
               onClick={scrollToCatalog}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-[#FF0E1A] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#B50B16] lg:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#FF0E1A] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#D90B16] lg:w-auto"
             >
               <span>Pick stickers</span>
               <ArrowRight size={14} />

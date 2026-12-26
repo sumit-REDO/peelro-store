@@ -2,14 +2,13 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #0A1518;
-  --ink-soft: #1A1F22;
-  --purple: #FF0E1A;
-  --purple-bright: #FFFACD;
-  --purple-hot: #B50B16;
-  --canvas: #0A1518;
-  --line: #1F4A52;
-  --muted: #8B8F8E;
+  --ink: #111827;
+  --ink-soft: #6B7280;
+  --accent: #FF0E1A;
+  --accent-hover: #D90B16;
+  --canvas: #FFFFFF;
+  --line: #E5E7EB;
+  --muted: #6B7280;
 }
 
 html {
@@ -18,7 +17,7 @@ html {
 
 body {
   background-color: var(--canvas);
-  color: #FFFFFF;
+  color: var(--ink);
   min-height: 100vh;
   font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
@@ -51,7 +50,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--purple);
+  outline: 2px solid var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -74,14 +73,14 @@ input:focus-visible,
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0A1518;
+  background: #F8F9FA;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1F4A52;
+  background: #D1D5DB;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #FF0E1A;
+  background: var(--accent);
 }
 
 .scrollbar-none::-webkit-scrollbar {

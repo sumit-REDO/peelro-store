@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpDown, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronDown, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -156,16 +156,40 @@ export default function App() {
     getCatalogFilterFromUrl('finish', FINISHES)
   );
   const [sortBy, setSortBy] = useState('featured');
+  const [isSortOpen, setIsSortOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState(loadRecentlyViewed);
   const pendingScrollSectionRef = useRef(null);
   const favoritesSyncQueueRef = useRef(Promise.resolve());
+  const sortMenuRef = useRef(null);
+  const sortTriggerRef = useRef(null);
 
   const updateFavorites = (nextFavorites) => {
     favoritesRef.current = nextFavorites;
     setFavorites(nextFavorites);
   };
+
+  useEffect(() => {
+    if (!isSortOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (!sortMenuRef.current?.contains(event.target)) setIsSortOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsSortOpen(false);
+        sortTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isSortOpen]);
 
   const rememberRecentlyViewed = useCallback((productId) => {
     setRecentlyViewedIds((previous) => [
@@ -663,7 +687,7 @@ export default function App() {
   } = calculateCart(cart);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0A1518] font-sans text-[#FFFFFF] selection:bg-[#FF0E1A] selection:text-white">
+    <div className="flex min-h-screen flex-col bg-white font-sans text-[#111827] selection:bg-[#FF0E1A] selection:text-white">
       <Navbar
         cartCount={cartCount}
         user={authUser}
@@ -677,7 +701,7 @@ export default function App() {
 
       <main className="flex-1">
         {favoriteNotice && (
-          <div role="status" className="fixed bottom-4 left-1/2 z-80 -translate-x-1/2 border border-[#1F4A52] bg-[#1A1F22] px-4 py-3 text-sm text-white shadow-xl">
+          <div role="status" className="fixed bottom-4 left-1/2 z-80 -translate-x-1/2 border border-[#E5E7EB] bg-[#F8F9FA] px-4 py-3 text-sm text-[#111827] shadow-xl">
             {favoriteNotice}
           </div>
         )}
@@ -712,18 +736,18 @@ export default function App() {
                   <div>
                     <h2
                       id="recently-viewed-heading"
-                      className="font-serif text-xl font-bold text-white"
+                      className="font-serif text-xl font-bold text-[#111827]"
                     >
                       Recently viewed
                     </h2>
-                    <p className="mt-1 text-sm text-[#8B8F8E]">
+                    <p className="mt-1 text-sm text-[#6B7280]">
                       Pick up where you left off.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setRecentlyViewedIds([])}
-                    className="text-xs font-semibold text-[#FFFACD] underline underline-offset-4 hover:text-white"
+                    className="text-xs font-semibold text-[#B91C1C] underline underline-offset-4 hover:text-[#111827]"
                   >
                     Clear history
                   </button>
@@ -753,19 +777,19 @@ export default function App() {
             <section id="catalog" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
               <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
-                  <div className="mb-1 font-mono text-xs uppercase tracking-widest text-[#FFFACD]">
+                  <div className="mb-1 font-mono text-xs uppercase tracking-widest text-[#B91C1C]">
                     Sticker Collection
                   </div>
-                  <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">
+                  <h2 className="font-serif text-2xl font-bold text-[#111827] sm:text-3xl">
                     Handcrafted Vinyl Stickers
                   </h2>
                 </div>
-                <div className="text-xs text-[#8B8F8E]">
+                <div className="text-xs text-[#6B7280]">
                   Showing {sortedProducts.length} of {products.length} designs
                 </div>
               </div>
 
-              <div className="mb-5 space-y-3 border-b border-[#1F4A52] pb-4">
+              <div className="mb-5 space-y-3 border-b border-[#E5E7EB] pb-4">
                 {/* Row 1: Full-width Categories (nothing gets cut off) */}
                 <div className="scrollbar-none flex items-center gap-2 overflow-x-auto pb-1">
                   {CATEGORIES.map((cat) => (
@@ -776,7 +800,7 @@ export default function App() {
                       className={`min-h-11 shrink-0 border-b-2 px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
                         selectedCategory === cat.id
                           ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
-                          : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#FFFACD]/50 hover:text-white'
+                          : 'border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#FF0E1A]/50 hover:bg-[#F3F4F6] hover:text-[#111827]'
                       }`}
                     >
                       <span>{cat.label}</span>
@@ -790,7 +814,7 @@ export default function App() {
                 {/* Row 2: Finish on the left, Sort cleanly aligned on the right */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8B8F8E]">
+                    <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#6B7280]">
                       Finish:
                     </span>
                     {FINISHES.map((fin) => (
@@ -800,8 +824,8 @@ export default function App() {
                         onClick={() => setSelectedFinish(fin.id)}
                         className={`min-h-10 border px-3 py-1.5 text-xs font-semibold transition-colors ${
                           selectedFinish === fin.id
-                            ? 'border-[#FFFACD]/60 bg-[#0D2F36] text-[#FFFACD]'
-                            : 'border-[#1F4A52] bg-[#1A1F22] text-[#8B8F8E] hover:border-[#FFFACD]/40 hover:text-white'
+                            ? 'border-[#FF0E1A] bg-[#FF0E1A] text-white'
+                            : 'border-[#E5E7EB] bg-white text-[#6B7280] hover:border-[#FF0E1A]/40 hover:bg-[#F3F4F6] hover:text-[#111827]'
                         }`}
                       >
                         {fin.label}
@@ -809,40 +833,70 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="relative flex items-center">
-                    <label htmlFor="catalog-sort" className="sr-only">
-                      Sort stickers
-                    </label>
-                    <ArrowUpDown
-                      size={13}
-                      className="pointer-events-none absolute left-3 text-[#FFFACD]"
-                    />
-                    <select
+                  <div ref={sortMenuRef} className="relative">
+                    <button
+                      ref={sortTriggerRef}
                       id="catalog-sort"
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="min-h-10 cursor-pointer border border-[#1F4A52] bg-[#1A1F22] py-1.5 pr-3 pl-8 text-xs font-semibold text-white transition-colors hover:border-[#FFFACD]/50 focus:border-[#FFFACD] focus:outline-none"
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-expanded={isSortOpen}
+                      aria-controls="catalog-sort-options"
+                      onClick={() => setIsSortOpen((open) => !open)}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#111827] shadow-sm transition-colors hover:bg-[#F3F4F6] focus-visible:outline-2 focus-visible:outline-[#FF0E1A]"
                     >
-                      {SORT_OPTIONS.map((option) => (
-                        <option key={option.id} value={option.id} className="bg-[#1A1F22] text-white">
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      <ArrowUpDown size={14} aria-hidden="true" />
+                      <span>{SORT_OPTIONS.find((option) => option.id === sortBy)?.label}</span>
+                      <ChevronDown
+                        size={14}
+                        aria-hidden="true"
+                        className={`transition-transform ${isSortOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {isSortOpen && (
+                      <div
+                        id="catalog-sort-options"
+                        role="dialog"
+                        aria-label="Sort stickers"
+                        className="absolute right-0 top-full z-30 mt-2 w-52 rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-lg"
+                      >
+                        {SORT_OPTIONS.map((option) => {
+                          const isSelected = sortBy === option.id;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setSortBy(option.id);
+                                setIsSortOpen(false);
+                              }}
+                              className={`flex min-h-10 w-full items-center justify-between rounded-lg px-3 text-left text-xs font-medium transition-colors ${
+                                isSelected
+                                  ? 'bg-[#F3F4F6] text-[#111827]'
+                                  : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827]'
+                              }`}
+                            >
+                              <span>{option.label}</span>
+                              {isSelected && <Check size={15} className="text-[#B91C1C]" aria-hidden="true" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
               {hasActiveFilters && (
                 <div className="mb-6 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#8B8F8E]">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#6B7280]">
                     Active:
                   </span>
                   {selectedCategory !== 'all' && (
                     <button
                       type="button"
                       onClick={() => setSelectedCategory('all')}
-                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                      className="inline-flex items-center gap-1.5 border border-[#E5E7EB] bg-[#F3F4F6] px-2.5 py-1 text-[#111827] hover:border-[#FF0E1A]/60"
                     >
                       <span>{CATEGORIES.find((c) => c.id === selectedCategory)?.label}</span>
                       <X size={12} />
@@ -852,7 +906,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setSelectedFinish('all')}
-                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                      className="inline-flex items-center gap-1.5 border border-[#E5E7EB] bg-[#F3F4F6] px-2.5 py-1 text-[#111827] hover:border-[#FF0E1A]/60"
                     >
                       <span>{FINISHES.find((f) => f.id === selectedFinish)?.label}</span>
                       <X size={12} />
@@ -862,7 +916,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setSortBy('featured')}
-                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                      className="inline-flex items-center gap-1.5 border border-[#E5E7EB] bg-[#F3F4F6] px-2.5 py-1 text-[#111827] hover:border-[#FF0E1A]/60"
                     >
                       <span>{SORT_OPTIONS.find((s) => s.id === sortBy)?.label}</span>
                       <X size={12} />
@@ -872,7 +926,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="inline-flex items-center gap-1.5 border border-[#1F4A52] bg-[#0D2F36] px-2.5 py-1 text-white hover:border-[#FFFACD]/60"
+                      className="inline-flex items-center gap-1.5 border border-[#E5E7EB] bg-[#F3F4F6] px-2.5 py-1 text-[#111827] hover:border-[#FF0E1A]/60"
                     >
                       <span>Search: &ldquo;{searchQuery.trim()}&rdquo;</span>
                       <X size={12} />
@@ -881,7 +935,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="ml-1 text-xs font-semibold text-[#FFFACD] underline underline-offset-4 hover:text-white"
+                    className="ml-1 text-xs font-semibold text-[#B91C1C] underline underline-offset-4 hover:text-[#111827]"
                   >
                     Clear all
                   </button>
@@ -891,17 +945,17 @@ export default function App() {
               {loading ? (
                 <div className="py-24 text-center">
                   <div className="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-2 border-[#FF0E1A] border-t-transparent" />
-                  <p className="text-sm text-[#8B8F8E]">Loading studio collection...</p>
+                  <p className="text-sm text-[#6B7280]">Loading studio collection...</p>
                 </div>
               ) : sortedProducts.length === 0 ? (
                 <div className="space-y-8">
-                  <div className="border-y border-[#1F4A52] bg-[#1A1F22] p-8 py-14 text-center">
-                    <p className="mb-2 font-serif text-lg font-bold text-white">
+                  <div className="border-y border-[#E5E7EB] bg-[#F8F9FA] p-8 py-14 text-center">
+                    <p className="mb-2 font-serif text-lg font-bold text-[#111827]">
                       {selectedCategory === 'saved'
                         ? 'Your wishlist is empty'
                         : 'No stickers matched your filter'}
                     </p>
-                    <p className="mx-auto mb-5 max-w-sm text-sm text-[#8B8F8E]">
+                    <p className="mx-auto mb-5 max-w-sm text-sm text-[#6B7280]">
                       {selectedCategory === 'saved'
                         ? 'Tap the heart icon on any sticker to save your favorites for later.'
                         : 'Try clearing a filter or explore our most popular stickers below.'}
@@ -909,7 +963,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="min-h-11 bg-[#FF0E1A] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B50B16]"
+                      className="min-h-11 bg-[#FF0E1A] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#D90B16]"
                     >
                       View All {products.length} Stickers
                     </button>
@@ -918,13 +972,13 @@ export default function App() {
                   {recommendedProducts.length > 0 && (
                     <div>
                       <div className="mb-4 flex items-center justify-between">
-                        <h3 className="font-serif text-lg font-bold text-white">
+                        <h3 className="font-serif text-lg font-bold text-[#111827]">
                           Popular Picks to Try
                         </h3>
                         <button
                           type="button"
                           onClick={handleResetFilters}
-                          className="text-xs font-semibold text-[#FFFACD] hover:text-white"
+                          className="text-xs font-semibold text-[#B91C1C] hover:text-[#111827]"
                         >
                           See full catalog →
                         </button>
@@ -979,17 +1033,17 @@ export default function App() {
 
       {cartCount > 0 && !isCartOpen && !selectedProduct && (
         <div className="fixed inset-x-0 bottom-4 z-30 mx-auto max-w-xl px-4">
-          <div className="flex items-center justify-between gap-3 border border-[#FF0E1A]/50 bg-[#1A1F22] px-4 py-3 text-white shadow-2xl">
+          <div className="flex items-center justify-between gap-3 border border-[#E5E7EB] bg-white px-4 py-3 text-[#111827] shadow-lg">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold">
-                <Sparkles size={13} className="shrink-0 text-[#FFFACD]" />
+                <Sparkles size={13} className="shrink-0 text-[#B91C1C]" />
                 <span className="truncate">
                   {remainingForPack === 0
                     ? `${packCount} × 12-Sticker Pack Unlocked (₹199/pack)!`
                     : `${remainingForPack}/12 in pack · Add ${12 - remainingForPack} more for ₹199 deal`}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] text-[#8B8F8E]">
+              <p className="mt-0.5 text-[11px] text-[#6B7280]">
                 {cartCount} sticker{cartCount > 1 ? 's' : ''} in bag · Subtotal ₹{currentSubtotal}
               </p>
             </div>
@@ -997,7 +1051,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 bg-[#FF0E1A] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#B50B16]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 bg-[#FF0E1A] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#D90B16]"
             >
               <ShoppingBag size={13} />
               <span>View Bag</span>
